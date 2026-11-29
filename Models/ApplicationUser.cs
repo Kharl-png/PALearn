@@ -5,9 +5,6 @@ namespace PALearn.Models;
 
 public class ApplicationUser : IdentityUser
 {
-    [Required(ErrorMessage = "Full name is required"), MaxLength(100)]
-    public string FullName { get; set; } = string.Empty;
-
     [Required(ErrorMessage = "Course is required"), MaxLength(100)]
     public string Course { get; set; } = string.Empty;   // or College Department for teachers
 
