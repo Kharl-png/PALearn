@@ -4,17 +4,103 @@ using PALearn.Models;
 
 namespace PALearn.Data
 {
-    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : IdentityDbContext<ApplicationUser>(options)
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
-
         public DbSet<Subject> Subjects => Set<Subject>();
         public DbSet<UserSubject> UserSubjects => Set<UserSubject>();
+        public DbSet<TutoringRequest> TutoringRequests => Set<TutoringRequest>();
+        public DbSet<RequestSubject> RequestSubjects => Set<RequestSubject>();
+        public DbSet<TutorApplication> TutorApplications => Set<TutorApplication>();
+        public DbSet<TutoringTransaction> TutoringTransactions => Set<TutoringTransaction>();
+
+        // Store every enum as readable text ("Pending") instead of a number
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            base.ConfigureConventions(configurationBuilder);
+            configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(30);
+        }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
-            base.OnModelCreating(builder);   // keep this line, Identity needs it
-            builder.Entity<UserSubject>().HasKey(us => new { us.UserId, us.SubjectId });
+            base.OnModelCreating(builder); // keep this, Identity needs it
+
+            builder.Entity<UserSubject>()
+                .HasKey(us => new { us.UserId, us.SubjectId });
+
+            builder.Entity<RequestSubject>()
+                .HasKey(rs => new { rs.RequestId, rs.SubjectId });
+
+            // Deleting a user must never silently delete their requests or money records
+            builder.Entity<TutoringRequest>()
+                .HasOne(r => r.Author).WithMany()
+                .HasForeignKey(r => r.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<TutorApplication>()
+                .HasOne(a => a.Applicant).WithMany()
+                .HasForeignKey(a => a.ApplicantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // One application per tutor per request
+            builder.Entity<TutorApplication>()
+                .HasIndex(a => new { a.RequestId, a.ApplicantId }).IsUnique();
+
+            builder.Entity<TutoringTransaction>(t =>
+            {
+                t.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                t.HasOne(x => x.Tutor).WithMany().HasForeignKey(x => x.TutorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                t.HasOne(x => x.Request).WithMany().HasForeignKey(x => x.RequestId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // One transaction per request
+                t.HasIndex(x => x.RequestId).IsUnique();
+            });
+
+            builder.Entity<Conversation>(c =>
+            {
+                c.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                c.HasOne(x => x.Tutor).WithMany().HasForeignKey(x => x.TutorId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                c.HasOne(x => x.Transaction).WithMany().HasForeignKey(x => x.TransactionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                c.HasIndex(x => x.TransactionId).IsUnique(); // one chat per transaction
+                c.HasIndex(x => x.ExpiresAt);                // fast lookup for the cleanup job
+            });
+
+            builder.Entity<Message>(m =>
+            {
+                m.HasOne(x => x.Conversation).WithMany(c => c.Messages)
+                    .HasForeignKey(x => x.ConversationId)
+                    .OnDelete(DeleteBehavior.Cascade);       // deleting a chat deletes its messages
+                m.HasOne(x => x.Sender).WithMany().HasForeignKey(x => x.SenderId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                m.HasIndex(x => new { x.ConversationId, x.SentAt });
+            });
+
+            builder.Entity<VerificationRequest>(v =>
+            {
+                v.HasOne(x => x.Applicant).WithMany().HasForeignKey(x => x.ApplicantId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                v.HasOne(x => x.ReviewedBy).WithMany().HasForeignKey(x => x.ReviewedById)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<SupportTicket>(t =>
+            {
+                t.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                t.HasOne(x => x.ReportedUser).WithMany().HasForeignKey(x => x.ReportedUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                t.HasOne(x => x.Transaction).WithMany().HasForeignKey(x => x.TransactionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                t.HasMany(x => x.Attachments).WithOne(a => a.Ticket).HasForeignKey(a => a.TicketId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
         }
     }
 }
