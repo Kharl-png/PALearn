@@ -365,3 +365,6 @@ FodyWeavers.xsd
 PrivateUploads/
 Migrations/
 appsettings.Development.json
+/Migrations/20261204042425_InitialMigrate.cs
+/Migrations/20261204060232_AddDBSet.cs
+/Migrations/ApplicationDbContextModelSnapshot.cs
