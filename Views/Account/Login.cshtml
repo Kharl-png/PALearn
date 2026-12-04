@@ -1,0 +1,11 @@
+﻿@model PALearn.Models.ViewModels.LoginViewModel
+<h1>Log in</h1>
+
+<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+    <div asp-validation-summary="ModelOnly"></div>
+    <p>Email: <input asp-for="Email" /> <span asp-validation-for="Email"></span></p>
+    <p>Password: <input asp-for="Password" /> <span asp-validation-for="Password"></span></p>
+    <p><input asp-for="RememberMe" type="checkbox" /> Remember me</p>
+    <button type="submit">Log in</button>
+</form>
+<p><a asp-action="Register">Create an account</a></p>

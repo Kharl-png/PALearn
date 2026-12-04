@@ -23,7 +23,7 @@ public class ApplicationUser : IdentityUser
     public decimal? Gpa { get; set; }                    // optional, 1.0-5.0
 
     [MaxLength(1000, ErrorMessage = "Bio is too long (max 1000 characters)")]
-    public string Bio { get; set; } = "Empty bio";
+    public string? Bio { get; set; } = "Empty bio";
 
     public bool IsVerified { get; set; }                 // admin approves COR / ID
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

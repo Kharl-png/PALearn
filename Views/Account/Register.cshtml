@@ -1,0 +1,42 @@
+﻿@model PALearn.Models.ViewModels.RegisterViewModel
+<h1>Register</h1>
+
+<form asp-action="Register" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <p>Username: <input asp-for="UserName" /> <span asp-validation-for="UserName"></span></p>
+    <p>PUP webmail: <input asp-for="Email" /> <span asp-validation-for="Email"></span></p>
+    <p>Password: <input asp-for="Password" /> <span asp-validation-for="Password"></span></p>
+    <p>Confirm password: <input asp-for="ConfirmPassword" /> <span asp-validation-for="ConfirmPassword"></span></p>
+
+    <p>Course / College department: <input asp-for="Course" /> <span asp-validation-for="Course"></span></p>
+    <p>Year level (students): <input asp-for="YearLevel" /> <span asp-validation-for="YearLevel"></span></p>
+    <p>Section (students): <input asp-for="Section" /> <span asp-validation-for="Section"></span></p>
+
+    <p>
+        Gender:
+        <select asp-for="Gender">
+            <option value="">-- select --</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Non-binary</option>
+            <option>Prefer not to say</option>
+        </select>
+    </p>
+
+    <p>GPA (optional): <input asp-for="Gpa" /> <span asp-validation-for="Gpa"></span></p>
+    <p>Introduction: <textarea asp-for="Bio"></textarea> <span asp-validation-for="Bio"></span></p>
+
+    <p>
+        Upload COR: <input asp-for="VerificationFile" type="file" />
+        <span asp-validation-for="VerificationFile"></span>
+    </p>
+
+    <p>
+        <input asp-for="AcceptTerms" type="checkbox" />
+        I have read, understood, and accepted the Terms &amp; Conditions and the Privacy Policy.
+        <span asp-validation-for="AcceptTerms"></span>
+    </p>
+
+    <button type="submit">Create account</button>
+</form>
