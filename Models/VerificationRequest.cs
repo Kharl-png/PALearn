@@ -10,6 +10,9 @@ public class VerificationRequest
     public string ApplicantId { get; set; } = string.Empty;
     public ApplicationUser Applicant { get; set; } = null!;
 
+    [Required(ErrorMessage = "Please select the type of document.")]
+    public VerificationType Type { get; set; }
+
     [Required(ErrorMessage = "Please upload a PDF file.")]
     [StringLength(260, ErrorMessage = "The file name is too long.")]
     public string FilePath { get; set; } = string.Empty;
