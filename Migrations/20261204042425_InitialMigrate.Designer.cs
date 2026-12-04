@@ -12,8 +12,8 @@ using PALearn.Data;
 namespace PALearn.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261203225424_InitialCreate")]
-partial class _20261203225424_InitialCreate
+[Migration("20261204042425_InitialMigrate")]
+partial class _20261204042425_InitialMigrate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -663,6 +663,11 @@ partial class _20261203225424_InitialCreate
                     .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("Type")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");

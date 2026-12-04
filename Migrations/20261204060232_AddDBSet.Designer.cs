@@ -12,8 +12,8 @@ using PALearn.Data;
 namespace PALearn.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261204040055_AddVerificationType")]
-partial class _20261204040055_AddVerificationType
+[Migration("20261204060232_AddDBSet")]
+partial class _20261204060232_AddDBSet
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -301,7 +301,7 @@ partial class _20261204040055_AddVerificationType
 
                 b.HasIndex("TutorId");
 
-                b.ToTable("Conversation");
+                b.ToTable("Conversations");
             });
 
         modelBuilder.Entity("PALearn.Models.Message", b =>
@@ -333,7 +333,7 @@ partial class _20261204040055_AddVerificationType
 
                 b.HasIndex("ConversationId", "SentAt");
 
-                b.ToTable("Message");
+                b.ToTable("Messages");
             });
 
         modelBuilder.Entity("PALearn.Models.RequestSubject", b =>
@@ -422,7 +422,7 @@ partial class _20261204040055_AddVerificationType
 
                 b.HasIndex("TransactionId");
 
-                b.ToTable("SupportTicket");
+                b.ToTable("SupportTickets");
             });
 
         modelBuilder.Entity("PALearn.Models.TicketAttachment", b =>
@@ -445,7 +445,7 @@ partial class _20261204040055_AddVerificationType
 
                 b.HasIndex("TicketId");
 
-                b.ToTable("TicketAttachment");
+                b.ToTable("TicketAttachments");
             });
 
         modelBuilder.Entity("PALearn.Models.TutorApplication", b =>
@@ -678,7 +678,7 @@ partial class _20261204040055_AddVerificationType
 
                 b.HasIndex("ReviewedById");
 
-                b.ToTable("VerificationRequest");
+                b.ToTable("VerificationRequests");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

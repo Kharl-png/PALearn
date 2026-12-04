@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204040055_AddVerificationType";
+    public override string LastMigrationId => "20261204060232_AddDBSet";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -303,7 +303,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TutorId");
 
-                b.ToTable("Conversation");
+                b.ToTable("Conversations");
             });
 
         modelBuilder.Entity("PALearn.Models.Message", b =>
@@ -335,7 +335,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ConversationId", "SentAt");
 
-                b.ToTable("Message");
+                b.ToTable("Messages");
             });
 
         modelBuilder.Entity("PALearn.Models.RequestSubject", b =>
@@ -424,7 +424,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TransactionId");
 
-                b.ToTable("SupportTicket");
+                b.ToTable("SupportTickets");
             });
 
         modelBuilder.Entity("PALearn.Models.TicketAttachment", b =>
@@ -447,7 +447,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TicketId");
 
-                b.ToTable("TicketAttachment");
+                b.ToTable("TicketAttachments");
             });
 
         modelBuilder.Entity("PALearn.Models.TutorApplication", b =>
@@ -680,7 +680,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ReviewedById");
 
-                b.ToTable("VerificationRequest");
+                b.ToTable("VerificationRequests");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

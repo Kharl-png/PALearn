@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace PALearn.Migrations;
 
 /// <inheritdoc />
-public partial class _20261203225424_InitialCreate : Migration
+public partial class _20261204042425_InitialMigrate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -216,6 +216,7 @@ public partial class _20261203225424_InitialCreate : Migration
                 Id = table.Column<long>(type: "bigint", nullable: false)
                     .Annotation("SqlServer:Identity", "1, 1"),
                 ApplicantId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                Type = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
                 FilePath = table.Column<string>(type: "nvarchar(260)", maxLength: 260, nullable: false),
                 Status = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
                 RejectionReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
