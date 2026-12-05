@@ -27,6 +27,8 @@ builder.Services.ConfigureApplicationCookie(options =>
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
     });
+builder.Services.Configure<SecurityStampValidatorOptions>(o =>
+    o.ValidationInterval = TimeSpan.Zero);
 
 var app = builder.Build();
 

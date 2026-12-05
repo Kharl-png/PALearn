@@ -34,7 +34,10 @@
 
     <p>
         <input asp-for="AcceptTerms" type="checkbox" />
-        I have read, understood, and accepted the Terms &amp; Conditions and the Privacy Policy.
+        I have read, understood, and accepted the
+        <a asp-controller="Legal" asp-action="Terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+        and the
+        <a asp-controller="Legal" asp-action="Privacy" target="_blank" rel="noopener">Privacy Policy</a>.
         <span asp-validation-for="AcceptTerms"></span>
     </p>
 

@@ -1,0 +1,101 @@
+﻿@model IEnumerable<PALearn.Models.ApplicationUser>
+@{
+    ViewData["Title"] = "Manage Users";
+    var roles = (Dictionary<string, string>)ViewData["Roles"]!;
+    var search = ViewData["Search"] as string;
+    var filter = (string)ViewData["Filter"]!;
+    var banThreshold = (DateTimeOffset)ViewData["BanThreshold"]!;
+}
+
+<h1 class="h3 mb-3">Manage Users</h1>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<form method="get" class="mb-3 d-flex gap-2">
+    <input name="search" value="@search" class="form-control" placeholder="Search username or email" />
+    <select name="filter" class="form-select" style="max-width:160px">
+        <option value="all" selected="@(filter == "all")">All</option>
+        <option value="active" selected="@(filter == "active")">Active</option>
+        <option value="banned" selected="@(filter == "banned")">Banned</option>
+    </select>
+    <button class="btn btn-outline-secondary">Search</button>
+</form>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Verified</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model)
+        {
+            var isBanned = u.LockoutEnd != null && u.LockoutEnd > banThreshold;
+            var isTempLocked = !isBanned && u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow;
+            var role = roles.TryGetValue(u.Id, out var r) ? r : "-";
+            <tr>
+                <td>@u.UserName</td>
+                <td>@u.Email</td>
+                <td>@role</td>
+                <td>@(u.IsVerified ? "Yes" : "No")</td>
+                <td>
+                    @if (isBanned)
+                    {
+                        <span class="badge bg-danger">Banned</span>
+                    }
+                    else if (isTempLocked)
+                    {
+
+                        <span class="badge bg-warning text-dark">Locked (temp)</span>
+                    }
+                    else
+                    {
+
+                        <span class="badge bg-success">Active</span>
+                    }
+                </td>
+                <td class="text-end">
+                    @if (!role.Contains("Admin"))
+                    {
+                        @if (isBanned || isTempLocked)
+                        {
+                            <form asp-action="Unban" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="filter" value="@filter" />
+                                <button class="btn btn-sm btn-outline-success">Unban</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="Ban" method="post" class="d-inline"
+                                  onsubmit="return confirm('Ban @u.UserName?');">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="hidden" name="search" value="@search" />
+                                <input type="hidden" name="filter" value="@filter" />
+                                <button class="btn btn-sm btn-outline-danger">Ban</button>
+                            </form>
+                        }
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No users found.</p>
+}
