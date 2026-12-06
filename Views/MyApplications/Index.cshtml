@@ -1,0 +1,46 @@
+﻿@model IEnumerable<PALearn.Models.TutorApplication>
+@{
+    ViewData["Title"] = "My applications";
+}
+
+<h1>My applications</h1>
+
+<p><a asp-controller="BrowseRequests" asp-action="Index">&larr; Back to browse requests</a></p>
+
+@if (TempData["Success"] != null)
+{
+    <p style="color:green">@TempData["Success"]</p>
+}
+
+@if (Model.Any())
+{
+    <table border="1" cellpadding="6">
+        <thead>
+            <tr>
+                <th>Request</th>
+                <th>Subject</th>
+                <th>Student</th>
+                <th>Fee</th>
+                <th>Applied</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td><a asp-controller="BrowseRequests" asp-action="Details" asp-route-id="@a.RequestId">@a.Request.Title</a></td>
+                    <td>@string.Join(", ", a.Request.Subjects.Select(s => s.Subject.Name))</td>
+                    <td>@a.Request.Author.UserName</td>
+                    <td>₱@a.Request.Budget.ToString("0.##")</td>
+                    <td>@a.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</td>
+                    <td>@a.Status</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>You haven't applied to any requests yet. <a asp-controller="BrowseRequests" asp-action="Index">Browse requests</a></p>
+}

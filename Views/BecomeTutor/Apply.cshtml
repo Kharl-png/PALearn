@@ -1,0 +1,71 @@
+﻿@model PALearn.Models.ViewModels.BecomeTutorViewModel
+@using PALearn.Models
+@{
+    ViewData["Title"] = "Apply as a Tutor";
+    var blocked = ViewData["Blocked"] as string;
+    var pending = ViewData["Pending"] as VerificationRequest;
+    var rejected = ViewData["Rejected"] as VerificationRequest;
+}
+
+<div style="max-width:900px">
+    <h1 class="fw-bold mb-4">Share what you're great at</h1>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (blocked != null)
+    {
+        <div class="alert alert-warning">@blocked</div>
+    }
+    else if (pending != null)
+    {
+        <div class="alert alert-info">
+            Your application was submitted on @pending.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt") and is waiting for review.
+        </div>
+    }
+    else
+    {
+        @if (rejected != null)
+        {
+            <div class="alert alert-danger">
+                <strong>Your last application was not approved.</strong>
+                <div class="mt-1"><strong>Reason:</strong> @rejected.RejectionReason</div>
+                <div class="mt-1">Fix the issue and submit again below.</div>
+            </div>
+        }
+
+        <form asp-action="Apply" method="post" enctype="multipart/form-data">
+            <div class="card">
+                <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <label class="form-label fw-semibold small">Subjects you can teach</label>
+                    <div class="d-flex flex-wrap gap-2 mb-1">
+                        @foreach (var s in Model.AllSubjects)
+                        {
+                            <input type="checkbox" class="btn-check" id="subj-@s.Id" name="SelectedSubjectIds"
+                                   value="@s.Id" checked="@Model.SelectedSubjectIds.Contains(s.Id)" autocomplete="off" />
+                            <label class="btn btn-outline-primary rounded-pill" for="subj-@s.Id">@s.Name</label>
+                        }
+                    </div>
+                    <span asp-validation-for="SelectedSubjectIds" class="text-danger small"></span>
+
+                    <div class="rounded-4 text-center p-4 mt-4"
+                         style="border:2px dashed #cfc9b8">
+                        <div class="fw-bold">Supporting file (optional)</div>
+                        <div class="text-muted small mb-3">Grades screenshot, certificate, or similar · PDF, JPG, PNG up to 5 MB</div>
+                        <input asp-for="SupportingFile" type="file" class="form-control mx-auto"
+                               style="max-width:380px" accept=".jpg,.jpeg,.png,.pdf" />
+                        <span asp-validation-for="SupportingFile" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold mt-3">
+                @(rejected != null ? "Update and resubmit" : "Submit application")
+            </button>
+        </form>
+    }
+</div>

@@ -11,36 +11,90 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">PALearn</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">PALearn</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        @if (User.IsInRole("Admin"))
+
+                <div class="collapse navbar-collapse" id="mainNav">
+                    @* LEFT: page links *@
+                    <ul class="navbar-nav me-auto">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole("Admin"))
+                            {
+                                var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+                                var act = ViewContext.RouteData.Values["action"]?.ToString();
+                                string IsActive(bool on) => on ? "active" : "";
+
+                                <li class="nav-item">
+                                    <a class="nav-link @IsActive(ctrl == "AdminDashboard")"
+                                       asp-controller="AdminDashboard" asp-action="Index">Overview</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @IsActive(ctrl == "AdminVerifications" && act != "Tutors")"
+                                       asp-controller="AdminVerifications" asp-action="Index">Verifications</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @IsActive(ctrl == "AdminVerifications" && act == "Tutors")"
+                                       asp-controller="AdminVerifications" asp-action="Tutors">Tutor applications</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @IsActive(ctrl == "AdminTickets")"
+                                       asp-controller="AdminTickets" asp-action="Index">Complaints</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @IsActive(ctrl == "AdminUsers")"
+                                       asp-controller="AdminUsers" asp-action="Index">Users</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @IsActive(ctrl == "AdminSubjects")"
+                                       asp-controller="AdminSubjects" asp-action="Index">Subjects</a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Tutors" asp-action="Index">Find tutors</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="TutoringRequests" asp-action="Index">My requests</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Transactions" asp-action="Index">Sessions</a></li>
+                            }
+                            @if (User.IsInRole("Tutor"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="BrowseRequests" asp-action="Index">Browse requests</a></li>
+                            }
+                        }
+                    </ul>
+
+                    @* RIGHT: user + logout (or login/register) *@
+                    <ul class="navbar-nav ms-auto align-items-sm-center">
+                        @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminSubjects" asp-action="Index">Subjects</a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <span class="nav-link">@User.Identity!.Name</span>
+                                }
+                                else
+                                {
+                                    <a class="nav-link" asp-controller="Profile" asp-action="Index">@User.Identity!.Name</a>
+                                }
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminVerifications" asp-action="Index">Verifications</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminUsers" asp-action="Index">Users</a>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="btn btn-link nav-link">Log out</button>
+                                </form>
                             </li>
                         }
-
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Register">Register</a></li>
+                        }
                     </ul>
-                    <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>

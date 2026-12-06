@@ -1,0 +1,160 @@
+﻿@model PALearn.Models.TutoringRequest
+@using PALearn.Models
+@functions {
+    static string TimeAgo(DateTime utc)
+    {
+        var span = DateTime.UtcNow - utc;
+        if (span.TotalMinutes < 1) return "just now";
+        if (span.TotalHours < 1) return $"{(int)span.TotalMinutes}m ago";
+        if (span.TotalDays < 1) return $"{(int)span.TotalHours}h ago";
+        return $"{(int)span.TotalDays}d ago";
+    }
+
+    static string Difficulty(int level) => level switch
+    {
+        1 => "Beginner",
+        2 => "Easy",
+        3 => "Intermediate",
+        4 => "Hard",
+        _ => "Very hard"
+    };
+}
+@{
+    ViewData["Title"] = Model.Title;
+    var mine = ViewData["MyApplication"] as TutorApplication;
+    var author = Model.Author.UserName ?? "";
+    var initial = string.IsNullOrEmpty(author) ? "?" : author[..1].ToUpper();
+}
+
+<p><a asp-action="Index" class="text-dark">&larr; Back to requests</a></p>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row g-4">
+
+    @* LEFT: request + application *@
+    <div class="col-lg-8">
+
+        <div class="card border-dark mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge rounded-pill text-bg-light border text-dark">
+                        @string.Join(", ", Model.Subjects.Select(s => s.Subject.Name))
+                    </span>
+                    @if (Model.Status == RequestStatus.Open && !Model.IsArchived)
+                    {
+                        <span class="badge rounded-pill text-bg-info">● Open</span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill text-bg-secondary">● Closed</span>
+                    }
+                </div>
+
+                <h1 class="fw-bold">@Model.Title</h1>
+                <p style="white-space:pre-wrap">@(string.IsNullOrWhiteSpace(Model.Description) ? "No details provided." : Model.Description)</p>
+
+                <hr />
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-3 fw-normal text-muted">Budget</dt>
+                    <dd class="col-sm-9 fw-semibold">₱@Model.Budget.ToString("0.##")</dd>
+                    <dt class="col-sm-3 fw-normal text-muted">Duration</dt>
+                    <dd class="col-sm-9 fw-semibold">@Model.DurationValue @Model.DurationUnit.ToString().ToLower()</dd>
+                    <dt class="col-sm-3 fw-normal text-muted">Modality</dt>
+                    <dd class="col-sm-9 fw-semibold">@(Model.Modality == Modality.Physical ? "Face to face" : "Online")</dd>
+                    <dt class="col-sm-3 fw-normal text-muted">Location</dt>
+                    <dd class="col-sm-9 fw-semibold">@(Model.Location == LocationType.WithinPUP ? "Within PUP" : "Outside PUP")</dd>
+                    <dt class="col-sm-3 fw-normal text-muted">Difficulty</dt>
+                    <dd class="col-sm-9 fw-semibold">@Difficulty(Model.StruggleLevel)</dd>
+                    <dt class="col-sm-3 fw-normal text-muted">Posted</dt>
+                    <dd class="col-sm-9 fw-semibold">@Model.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</dd>
+                </dl>
+            </div>
+        </div>
+
+        @if (mine != null)
+        {
+            <h2 class="h5 fw-bold mb-3">Your application</h2>
+            <div class="card border-dark">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="text-muted small">Sent @TimeAgo(mine.CreatedAt)</div>
+                        @if (mine.Status == ApplicationStatus.Accepted)
+                        {
+                            <span class="badge rounded-pill text-bg-success">Accepted</span>
+                        }
+                        else if (mine.Status == ApplicationStatus.Denied)
+                        {
+                            <span class="badge rounded-pill text-bg-secondary">Denied</span>
+                        }
+                        else
+                        {
+                            <span class="badge rounded-pill text-bg-light border text-dark">● Pending</span>
+                        }
+                    </div>
+                    <p class="mb-0" style="white-space:pre-wrap">@mine.Message</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <h2 class="h5 fw-bold mb-3">Apply to tutor this student</h2>
+            <div class="card border-dark">
+                <div class="card-body p-4">
+                    <form asp-action="Apply" asp-route-id="@Model.Id" method="post">
+                        <label class="form-label fw-semibold small" for="message">
+                            Why are you a good fit? (10 to 1000 characters)
+                        </label>
+                        <textarea id="message" name="message" rows="5" minlength="10" maxlength="1000" required
+                                  class="form-control mb-3"
+                                  placeholder="Tell them what you've tutored before and how you'd run the session."></textarea>
+                        <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">
+                            Send application
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    @* RIGHT: student + tips *@
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="small text-uppercase text-muted fw-semibold mb-2">Student</div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle border border-dark d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                         style="width:48px;height:48px">
+                        @initial
+                    </div>
+                    <div>
+                        <div class="fw-bold">@author</div>
+                        @if (Model.Author.YearLevel != null)
+                        {
+                            <div class="text-muted small">Year @Model.Author.YearLevel · @Model.Author.Course</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-info-subtle border-info-subtle">
+            <div class="card-body">
+                <h3 class="h6 fw-bold">Tips for applying</h3>
+                <ul class="small mb-0 ps-3">
+                    <li class="mb-2">Mention the subject and what you've done in it.</li>
+                    <li class="mb-2">Be clear about your availability.</li>
+                    <li>The student may chat with you before accepting.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
