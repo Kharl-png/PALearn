@@ -288,6 +288,7 @@ public class TutoringRequestsController(
         if (downPayment < 0 || downPayment > fee)
             return Back(requestId, "The upfront payment must be between 0 and the agreed fee.", error: true);
 
+        var now = DateTime.UtcNow;
         var transaction = new TutoringTransaction
         {
             RequestId = request.Id,
@@ -295,9 +296,22 @@ public class TutoringRequestsController(
             TutorId = application.ApplicantId,
             Fee = fee,
             DownPayment = downPayment,
-            TotalPaid = downPayment,
-            Status = TransactionStatus.Ongoing
+            TotalPaid = 0,                                   // only confirmed payments count
+            Status = TransactionStatus.Ongoing,
+            AcceptedAt = now,
+            StartedAt = downPayment == 0 ? now : null        // no upfront needed -> starts now
         };
+        if (downPayment > 0)
+        {
+            transaction.Payments.Add(new TransactionPayment
+            {
+                Type = PaymentType.Upfront,
+                Amount = downPayment,
+                Method = "Not specified",
+                RecordedById = userId,
+                IsConfirmed = false
+            });
+        }
         db.TutoringTransactions.Add(transaction);
 
         // one chat per transaction
@@ -325,7 +339,8 @@ public class TutoringRequestsController(
             return Back(requestId, "This request was already matched.", error: true);
         }
 
-        return Back(requestId, "Tutor accepted. A receipt was created.");
+        TempData["Success"] = "Tutor accepted. A receipt was created.";
+        return RedirectToAction("Details", "Transactions", new { id = transaction.Id });
     }
 
     private IActionResult Back(long requestId, string message, bool error = false)

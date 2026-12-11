@@ -676,3 +676,8 @@ footer {
 .user-details {
     padding: 12vh 7.5vw;
 }
+
+/* TEMP: spacing for unstyled backend pages. Remove when each page is restyled. */
+.app-page {
+    padding: 110px 48px 40px;
+}

@@ -1,0 +1,81 @@
+﻿@model IEnumerable<PALearn.Models.TutoringTransaction>
+@using PALearn.Models
+@using PALearn.Infrastructures
+@functions {
+    static string Name(ApplicationUser u) => string.IsNullOrWhiteSpace(u.FullName) ? (u.UserName ?? "") : u.FullName;
+
+    static (string Text, string Css) StatusInfo(TutoringTransaction t) =>
+        t.Status == TransactionStatus.Completed ? ("Completed", "text-bg-info")
+      : t.Status == TransactionStatus.Incomplete ? ("Incomplete", "text-bg-secondary")
+      : t.StartedAt == null ? ("Waiting for upfront", "text-bg-light border text-dark")
+      : ("Ongoing", "text-bg-warning");
+}
+@{
+    ViewData["Title"] = "Sessions";
+    var me = (string)ViewData["UserId"]!;
+}
+@{
+    Layout = "_AppLayout";
+}
+
+<h1 class="fw-bold mb-3">Tutoring sessions</h1>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (Model.Any())
+{
+    <div class="card">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr class="text-uppercase small text-muted">
+                    <th class="ps-3">Session</th>
+                    <th>With</th>
+                    <th>Role</th>
+                    <th>Fee</th>
+                    <th>Paid</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    var iAmStudent = t.StudentId == me;
+                    var other = iAmStudent ? t.Tutor : t.Student;
+                    var (statusText, statusCss) = StatusInfo(t);
+                    <tr>
+                        <td class="ps-3">
+                            <div class="fw-bold">@t.Request.Title</div>
+                            <div class="text-muted small">PAL-@t.AcceptedAt.ToString("yyyyMMdd")-@t.Id.ToString("X6")</div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="@Url.Content(Avatars.PathFor(other.AvatarKey))" alt="" width="32" height="32" class="rounded-circle" />
+                                @Name(other)
+                            </div>
+                        </td>
+                        <td>@(iAmStudent ? "Student" : "Tutor")</td>
+                        <td>₱@t.Fee.ToString("0.##")</td>
+                        <td>₱@t.TotalPaid.ToString("0.##")</td>
+                        <td><span class="badge rounded-pill @statusCss">● @statusText</span></td>
+                        <td class="text-end pe-3">
+                            <a asp-action="Details" asp-route-id="@t.Id"
+                               class="btn btn-sm btn-warning border-dark rounded-pill px-3">Open</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <p class="text-muted">No sessions yet. When you accept a tutor (or a student accepts you), the session shows up here.</p>
+}
