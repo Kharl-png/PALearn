@@ -45,6 +45,13 @@
                 {
                     <a asp-action="Edit" class="btn btn-outline-dark rounded-pill px-3">Edit profile</a>
                 }
+                else
+                {
+                    <form asp-controller="Chat" asp-action="Start" method="post" class="d-inline">
+                        <input type="hidden" name="username" value="@u.UserName" />
+                        <button type="submit" class="btn btn-warning border-dark rounded-pill px-3 fw-semibold">Chat</button>
+                    </form>
+                }
                 @* TODO: "Report" link goes here once Customer Support exists *@
             </div>
         </div>

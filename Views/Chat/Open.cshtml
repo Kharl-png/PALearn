@@ -1,0 +1,74 @@
+﻿@model PALearn.Models.ViewModels.ChatOpenViewModel
+@using PALearn.Infrastructures
+@{
+    Layout = "_AppLayout";
+    var o = Model.Other;
+    var name = string.IsNullOrWhiteSpace(o.FullName) ? o.UserName : o.FullName;
+    ViewData["Title"] = "Chat with " + name;
+}
+
+<p><a asp-action="Index" class="text-dark">&larr; Back to chats</a></p>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card border-dark" style="border-radius:24px; overflow:hidden">
+    <div class="d-flex align-items-center gap-3 p-3 border-bottom bg-white">
+        <img src="@Url.Content(Avatars.PathFor(o.AvatarKey))" alt="" width="44" height="44" class="rounded-circle border" />
+        <div class="flex-grow-1">
+            <div class="fw-bold text-dark">
+                <a asp-controller="Profile" asp-action="Index" asp-route-id="@o.UserName" class="text-dark">@name</a>
+            </div>
+            <div class="small text-muted">@Model.Subtitle</div>
+        </div>
+        @if (Model.TransactionId != null)
+        {
+            <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionId"
+               class="btn btn-sm btn-outline-dark rounded-pill">View session</a>
+        }
+        <span class="badge rounded-pill text-bg-info">@Model.ExpiryNote</span>
+    </div>
+
+    <div id="messages" class="p-3 d-flex flex-column gap-2" style="height:55vh; overflow-y:auto">
+        @if (!Model.Messages.Any())
+        {
+            <p class="text-muted text-center my-auto">No messages yet. Say hi!</p>
+        }
+        @foreach (var m in Model.Messages)
+        {
+            var mine = m.SenderId == Model.MyId;
+            <div class="d-flex @(mine ? "justify-content-end" : "justify-content-start")">
+                <div class="border border-dark px-3 py-2 @(mine ? "bg-info-subtle" : "bg-white")"
+                     style="max-width:75%; border-radius:16px; white-space:pre-wrap; overflow-wrap:anywhere">
+                    <div class="text-dark">@m.Content</div>
+                    <div class="small text-muted">@m.SentAt.ToLocalTime().ToString("MMM d, h:mm tt")</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="p-3 border-top bg-white">
+        @if (Model.IsClosed)
+        {
+            <p class="text-muted text-center mb-0">This chat has expired. Start a new one from the person's profile.</p>
+        }
+        else
+        {
+            <form asp-action="Send" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                <input name="content" class="form-control rounded-pill px-3" placeholder="Write a message..."
+                       maxlength="2000" autocomplete="off" autofocus required />
+                <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">Send</button>
+            </form>
+        }
+    </div>
+</div>
+<p class="small text-muted text-center mt-2">Messages refresh when you send one or reload the page.</p>
+
+@section Scripts {
+    <script>
+        const box = document.getElementById('messages');
+        box.scrollTop = box.scrollHeight;   // jump to the newest message
+    </script>
+}

@@ -156,7 +156,10 @@
                                 Accept...
                             </button>
 
-                            @* TODO: Chat button goes here once the chat task is built *@
+                            <form asp-controller="Chat" asp-action="Start" method="post" class="d-inline">
+                                <input type="hidden" name="username" value="@a.Applicant.UserName" />
+                                <button type="submit" class="btn btn-outline-dark rounded-pill px-3 fw-semibold">Chat</button>
+                            </form>
 
                             <form asp-action="DeclineApplicant" method="post" class="d-inline">
                                 <input type="hidden" name="requestId" value="@Model.Id" />
