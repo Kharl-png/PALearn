@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
+using PALearn.Infrastructures;
 using PALearn.Models;
 using PALearn.Models.ViewModels;
 
@@ -11,8 +12,13 @@ namespace PALearn.Controllers;
 [Authorize(Roles = Roles.Student)]   // tutors keep the Student role too
 public class TicketsController(
     ApplicationDbContext db,
-    UserManager<ApplicationUser> userManager) : Controller
+    UserManager<ApplicationUser> userManager,
+    IWebHostEnvironment env) : Controller
 {
+    private static readonly string[] AllowedExt = [".jpg", ".jpeg", ".png", ".webp"];
+    private const long MaxFileBytes = 5 * 1024 * 1024;   // 5 MB each
+    private const int MaxFiles = 5;
+
     // MY REPORTS
     public async Task<IActionResult> Index()
     {
@@ -20,6 +26,8 @@ public class TicketsController(
 
         var mine = await db.SupportTickets
             .Include(t => t.ReportedUser)
+            .Include(t => t.Transaction)
+            .Include(t => t.Attachments)
             .Where(t => t.CustomerId == userId)
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
@@ -35,57 +43,119 @@ public class TicketsController(
         return View(mine);
     }
 
-    // FILE A COMPLAINT (from a session)
+    // FILE A REPORT: /Tickets/Create?transactionId=5  or  /Tickets/Create?username=demo.carlo
     [HttpGet]
-    public async Task<IActionResult> Create(long transactionId)
+    public async Task<IActionResult> Create(long? transactionId, string? username)
     {
-        var t = await LoadSessionAsync(transactionId);
-        if (t == null) return NotFound();
+        var (other, t) = await ResolveTargetAsync(transactionId, username);
+        if (other == null) return NotFound();
 
-        if (await HasOpenTicketAsync(transactionId))
+        if (await HasOpenTicketAsync(t?.Id, other.Id))
         {
-            TempData["Error"] = "You already have an open report for this session.";
+            TempData["Error"] = "You already have an open report for this.";
             return RedirectToAction(nameof(Index));
         }
 
-        return View(BuildForm(t, ""));
+        return View(new TicketFormViewModel
+        {
+            TransactionId = t?.Id,
+            ReportedUsername = t == null ? other.UserName : null,
+            OtherName = Name(other),
+            Receipt = t == null ? null : Receipt(t)
+        });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(TicketFormViewModel vm)
     {
-        var t = await LoadSessionAsync(vm.TransactionId);
-        if (t == null) return NotFound();
+        var (other, t) = await ResolveTargetAsync(vm.TransactionId, vm.ReportedUsername);
+        if (other == null) return NotFound();
 
-        if (await HasOpenTicketAsync(vm.TransactionId))
+        if (await HasOpenTicketAsync(t?.Id, other.Id))
         {
-            TempData["Error"] = "You already have an open report for this session.";
+            TempData["Error"] = "You already have an open report for this.";
             return RedirectToAction(nameof(Index));
         }
 
-        var userId = userManager.GetUserId(User)!;
-        var other = t.StudentId == userId ? t.Tutor : t.Student;
-
-        // keep the display fields when the form is shown again
         vm.OtherName = Name(other);
-        vm.Receipt = Receipt(t);
+        vm.Receipt = t == null ? null : Receipt(t);
+
+        // images: optional, but checked
+        var files = (vm.Images ?? new()).Where(f => f.Length > 0).ToList();
+        if (files.Count > MaxFiles)
+            ModelState.AddModelError(nameof(vm.Images), $"You can attach up to {MaxFiles} images.");
+        foreach (var f in files)
+        {
+            var ext = Path.GetExtension(f.FileName).ToLowerInvariant();
+            if (!AllowedExt.Contains(ext))
+                ModelState.AddModelError(nameof(vm.Images), "Only JPG, PNG, or WebP images are allowed.");
+            else if (f.Length > MaxFileBytes)
+                ModelState.AddModelError(nameof(vm.Images), "Each image must be 5 MB or smaller.");
+        }
         if (!ModelState.IsValid) return View(vm);
 
-        db.SupportTickets.Add(new SupportTicket
+        var title = string.IsNullOrWhiteSpace(vm.Title) ? $"Complaint about {Name(other)}" : vm.Title.Trim();
+        var ticket = new SupportTicket
         {
-            CustomerId = userId,
+            CustomerId = userManager.GetUserId(User)!,
             ReportedUserId = other.Id,
-            TransactionId = t.Id,
-            Title = $"Complaint about {Name(other)}",
+            TransactionId = t?.Id,
+            Title = title,
             Description = vm.Description.Trim()
-        });
+        };
+
+        // save under PrivateUploads/support with random names (outside wwwroot)
+        var folder = Path.Combine(env.ContentRootPath, "PrivateUploads", "support");
+        Directory.CreateDirectory(folder);
+        foreach (var f in files)
+        {
+            var stored = $"{Guid.NewGuid()}{Path.GetExtension(f.FileName).ToLowerInvariant()}";
+            await using (var stream = System.IO.File.Create(Path.Combine(folder, stored)))
+                await f.CopyToAsync(stream);
+            ticket.Attachments.Add(new TicketAttachment { FilePath = Path.Combine("support", stored) });
+        }
+
+        db.SupportTickets.Add(ticket);
         await db.SaveChangesAsync();
 
         TempData["Success"] = "Your report was sent to the admin.";
         return RedirectToAction(nameof(Index));
     }
 
+    // VIEW AN ATTACHMENT: only the person who filed the ticket
+    public async Task<IActionResult> Attachment(long id)
+    {
+        var me = userManager.GetUserId(User);
+        var a = await db.TicketAttachments
+            .FirstOrDefaultAsync(x => x.Id == id && x.Ticket.CustomerId == me);
+        if (a == null) return NotFound();
+        return PrivateFiles.Serve(this, env, a.FilePath);
+    }
+
     // ---------- helpers ----------
+
+    // Works out who is being reported, and the session if there is one
+    private async Task<(ApplicationUser? Other, TutoringTransaction? Session)> ResolveTargetAsync(
+        long? transactionId, string? username)
+    {
+        var me = userManager.GetUserId(User);
+
+        if (transactionId != null)
+        {
+            var t = await LoadSessionAsync(transactionId.Value);
+            if (t == null) return (null, null);
+            return (t.StudentId == me ? t.Tutor : t.Student, t);
+        }
+
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            var u = await userManager.FindByNameAsync(username);
+            if (u == null || u.Id == me) return (null, null);
+            return (u, null);
+        }
+
+        return (null, null);
+    }
 
     // only the student or the tutor of that session
     private async Task<TutoringTransaction?> LoadSessionAsync(long id)
@@ -97,25 +167,14 @@ public class TicketsController(
             .FirstOrDefaultAsync(t => t.Id == id && (t.StudentId == userId || t.TutorId == userId));
     }
 
-    private async Task<bool> HasOpenTicketAsync(long transactionId)
+    private async Task<bool> HasOpenTicketAsync(long? transactionId, string reportedUserId)
     {
         var userId = userManager.GetUserId(User);
         return await db.SupportTickets.AnyAsync(t =>
-            t.CustomerId == userId && t.TransactionId == transactionId
+            t.CustomerId == userId
+            && t.ReportedUserId == reportedUserId
+            && t.TransactionId == transactionId
             && (t.Status == TicketStatus.Open || t.Status == TicketStatus.InProgress));
-    }
-
-    private TicketFormViewModel BuildForm(TutoringTransaction t, string description)
-    {
-        var userId = userManager.GetUserId(User);
-        var other = t.StudentId == userId ? t.Tutor : t.Student;
-        return new TicketFormViewModel
-        {
-            TransactionId = t.Id,
-            Description = description,
-            OtherName = Name(other),
-            Receipt = Receipt(t)
-        };
     }
 
     private static string Name(ApplicationUser u) =>

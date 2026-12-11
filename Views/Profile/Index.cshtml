@@ -52,7 +52,10 @@
                         <button type="submit" class="btn btn-warning border-dark rounded-pill px-3 fw-semibold">Chat</button>
                     </form>
                 }
-                @* TODO: "Report" link goes here once Customer Support exists *@
+                @if (!Model.IsOwner)
+                {
+                    <a asp-controller="Tickets" asp-action="Create" asp-route-username="@u.UserName" class="small text-dark">Report</a>
+                }
             </div>
         </div>
 
