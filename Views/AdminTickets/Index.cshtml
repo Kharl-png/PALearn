@@ -7,6 +7,7 @@
 
     static (string Text, string Css) StatusInfo(TicketStatus s) => s switch
     {
+        TicketStatus.InProgress => ("In review", "text-bg-warning"),
         TicketStatus.Resolved => ("Action taken", "text-bg-info"),
         TicketStatus.Closed => ("Dismissed", "text-bg-secondary"),
         _ => ("Open", "text-bg-light border text-dark")
@@ -68,7 +69,21 @@
                     </div>
                 </div>
 
-                <p class="mt-3" style="white-space:pre-wrap">@t.Description</p>
+                <div class="fw-bold mt-3">@t.Title</div>
+                <p class="mb-2" style="white-space:pre-wrap">@t.Description</p>
+
+                @if (t.Attachments.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        @foreach (var a in t.Attachments)
+                        {
+                            <a asp-action="Attachment" asp-route-id="@a.Id" target="_blank">
+                                <img src="@Url.Action("Attachment", new { id = a.Id })" alt="Attachment" width="96" height="96"
+                                     class="rounded border" style="object-fit:cover" />
+                            </a>
+                        }
+                    </div>
+                }
 
                 @if (t.Transaction != null)
                 {
@@ -88,7 +103,15 @@
                     </div>
                 }
                 else
-                {
+                {   
+                    @if (t.Status == TicketStatus.Open)
+                    {
+                        <form asp-action="Review" method="post" class="mb-2">
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <input type="hidden" name="filter" value="@filter" />
+                            <button type="submit" class="btn btn-sm btn-outline-dark rounded-pill px-3">Start review</button>
+                        </form>
+                    }
                     <div class="border rounded-3 p-3">
                         <form method="post">
                             <input type="hidden" name="id" value="@t.Id" />

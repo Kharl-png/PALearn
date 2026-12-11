@@ -1,12 +1,12 @@
 ﻿@model IEnumerable<PALearn.Models.SupportTicket>
 @using PALearn.Models
-@using PALearn.Infrastructures
 @functions {
     static string Name(ApplicationUser? u) =>
         u == null ? "(deleted user)" : string.IsNullOrWhiteSpace(u.FullName) ? (u.UserName ?? "") : u.FullName;
 
     static (string Text, string Css) StatusInfo(TicketStatus s) => s switch
     {
+        TicketStatus.InProgress => ("In review", "text-bg-warning"),
         TicketStatus.Resolved => ("Action taken", "text-bg-info"),
         TicketStatus.Closed => ("Dismissed", "text-bg-secondary"),
         _ => ("Open", "text-bg-light border text-dark")
@@ -18,68 +18,79 @@
 }
 
 <div class="app-page">
-    <div style="max-width:900px">
-        <h1 class="fw-bold mb-4">My reports</h1>
+    <h1 class="fw-bold mb-4">My reports</h1>
 
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success">@TempData["Success"]</div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger">@TempData["Error"]</div>
-        }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
 
-        @foreach (var t in Model)
-        {
-            var (text, css) = StatusInfo(t.Status);
-            <div class="card mb-3">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="d-flex align-items-center gap-3">
-                            @if (t.ReportedUser != null)
+    @foreach (var t in Model)
+    {
+        var (text, css) = StatusInfo(t.Status);
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <div>
+                        <div class="fw-bold">@t.Title</div>
+                        <div class="small text-muted">
+                            Against @Name(t.ReportedUser) · @t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")
+                            @if (t.Transaction != null)
                             {
-                                <img src="@Url.Content(Avatars.PathFor(t.ReportedUser.AvatarKey))" alt="" width="48" height="48" class="rounded-circle border" />
+                                <text> · session PAL-@t.Transaction.AcceptedAt.ToString("yyyyMMdd")-@t.Transaction.Id.ToString("X6")</text>
                             }
-                            <div>
-                                <div class="fw-bold">@Name(t.ReportedUser)</div>
-                                <div class="text-muted small">Filed @t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</div>
-                            </div>
                         </div>
-                        <span class="badge rounded-pill @css">● @text</span>
                     </div>
+                    <span class="badge rounded-pill align-self-start @css">● @text</span>
+                </div>
 
-                    <p class="mt-3 mb-0" style="white-space:pre-wrap">@t.Description</p>
+                <p class="mt-3 mb-2" style="white-space:pre-wrap">@t.Description</p>
 
-                    @if (!string.IsNullOrEmpty(t.AdminNote))
-                    {
-                        <div class="rounded-3 p-3 mt-3 bg-info-subtle small">Admin: @t.AdminNote</div>
-                    }
+                @if (t.Attachments.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        @foreach (var a in t.Attachments)
+                        {
+                            <a asp-action="Attachment" asp-route-id="@a.Id" target="_blank">
+                                <img src="@Url.Action("Attachment", new { id = a.Id })" alt="Attachment" width="96" height="96"
+                                     class="rounded border" style="object-fit:cover" />
+                            </a>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(t.AdminNote))
+                {
+                    <div class="rounded-3 p-3 bg-info-subtle small">
+                        Admin decision: @t.AdminNote
+                        <div class="text-muted mt-1">@t.ResolvedAt?.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted">You haven't filed any reports.</p>
+    }
+
+    @if (against.Any())
+    {
+        <h2 class="h5 fw-bold mt-5 mb-3">Reports about you that were dismissed</h2>
+        @foreach (var t in against)
+        {
+            <div class="card mb-3">
+                <div class="card-body small">
+                    <div class="fw-bold">@t.Title</div>
+                    <div class="mt-1">Admin decision: @t.AdminNote</div>
+                    <div class="text-muted">@t.ResolvedAt?.ToLocalTime().ToString("MMM d, yyyy")</div>
                 </div>
             </div>
         }
-
-        @if (!Model.Any())
-        {
-            <p class="text-muted">You haven't filed any reports. You can file one from a session page.</p>
-        }
-
-        @if (against.Any())
-        {
-            <h2 class="h5 fw-bold mt-5 mb-3">Reports about you</h2>
-            @foreach (var t in against)
-            {
-                <div class="card mb-3">
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between">
-                            <div class="fw-bold">A report about you was reviewed</div>
-                            <span class="badge rounded-pill text-bg-secondary">● Dismissed</span>
-                        </div>
-                        <div class="text-muted small mb-2">@t.ResolvedAt?.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</div>
-                        <div class="rounded-3 p-3 bg-info-subtle small">Admin: @t.AdminNote</div>
-                    </div>
-                </div>
-            }
-        }
-    </div>
+    }
 </div>

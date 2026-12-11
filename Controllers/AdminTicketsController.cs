@@ -4,13 +4,15 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Models;
+using PALearn.Infrastructures;
 
 namespace PALearn.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
 public class AdminTicketsController(
     ApplicationDbContext db,
-    UserManager<ApplicationUser> userManager) : Controller
+    UserManager<ApplicationUser> userManager,
+    IWebHostEnvironment env) : Controller
 {
     // COMPLAINTS INBOX: "open" (default) or "all"
     public async Task<IActionResult> Index(string filter = "open")
@@ -19,6 +21,7 @@ public class AdminTicketsController(
             .Include(t => t.Customer)
             .Include(t => t.ReportedUser)
             .Include(t => t.Transaction)
+            .Include(t => t.Attachments)
             .AsQueryable();
 
         if (filter != "all")
@@ -28,6 +31,28 @@ public class AdminTicketsController(
 
         ViewData["Filter"] = filter == "all" ? "all" : "open";
         return View(tickets);
+    }
+
+    // START REVIEW: Open -> InProgress
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Review(long id, string filter = "open")
+    {
+        var ticket = await db.SupportTickets.FindAsync(id);
+        if (ticket == null) return NotFound();
+        if (ticket.Status != TicketStatus.Open)
+            return Back(filter, "This report is already in review or decided.", true);
+
+        ticket.Status = TicketStatus.InProgress;
+        await db.SaveChangesAsync();
+        return Back(filter, "Marked as in review.");
+    }
+
+    // VIEW AN ATTACHMENT (admins can open any)
+    public async Task<IActionResult> Attachment(long id)
+    {
+        var a = await db.TicketAttachments.FindAsync(id);
+        if (a == null) return NotFound();
+        return PrivateFiles.Serve(this, env, a.FilePath);
     }
 
     // DISMISS: the note goes to both people

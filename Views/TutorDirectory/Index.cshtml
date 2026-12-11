@@ -1,0 +1,151 @@
+﻿@model PALearn.Models.ViewModels.TutorDirectoryViewModel
+@using PALearn.Infrastructures
+
+@{
+    ViewData["Title"] = "Find a Tutor";
+}
+@{
+    Layout = "_AppLayout";
+}
+
+<div class="container py-4">
+
+    <h1 class="mb-4">Find a tutor</h1>
+
+    <!-- Search and subject filter -->
+    <form asp-controller="TutorDirectory"
+          asp-action="Index"
+          method="get"
+          class="row g-2 mb-4">
+
+        <div class="col-md-7">
+            <input type="text"
+                   name="search"
+                   value="@Model.Search"
+                   class="form-control"
+                   placeholder="Search by name or subject" />
+        </div>
+
+        <div class="col-md-3">
+            <select name="subjectId"
+                    class="form-select"
+                    asp-items="Model.Subjects">
+                <option value="">All subjects</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-warning w-100">
+                Search
+            </button>
+        </div>
+    </form>
+
+    <!-- Tutor results -->
+    @if (!Model.Tutors.Any())
+    {
+        <div class="text-center py-5">
+            <h4>No tutors found.</h4>
+            <p>Try another name or subject.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+
+            @foreach (var tutor in Model.Tutors)
+            {
+                <div class="col-md-6 col-lg-4">
+
+                    <div class="card h-100 p-3">
+
+                        <div class="d-flex align-items-center gap-3 mb-3">
+
+                            <img src="@Url.Content(Avatars.PathFor(tutor.AvatarKey))"
+                                 alt="@tutor.FullName"
+                                 width="70"
+                                 height="70"
+                                 class="rounded-circle"
+                                 style="object-fit: cover;" />
+
+                            <div>
+                                <h5 class="mb-1">@tutor.FullName</h5>
+
+                                <small class="text-muted">
+                                    @if (tutor.YearLevel.HasValue)
+                                    {
+                                        <span>Year @tutor.YearLevel</span>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(tutor.Course))
+                                    {
+                                        <span> · @tutor.Course</span>
+                                    }
+
+                                    @if (!string.IsNullOrWhiteSpace(tutor.Section))
+                                    {
+                                        <span> @tutor.Section</span>
+                                    }
+                                </small>
+
+                                <div>
+                                    @if (tutor.AverageRating.HasValue)
+                                    {
+                                        <span class="text-warning">★</span>
+                                        <strong>
+                                            @tutor.AverageRating.Value.ToString("0.0")
+                                        </strong>
+                                        <small class="text-muted">
+                                            (@tutor.ReviewCount reviews)
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <small class="text-muted">
+                                            No ratings yet
+                                        </small>
+                                    }
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <p class="text-muted">
+                            @(string.IsNullOrWhiteSpace(tutor.Bio)
+                                || tutor.Bio == "Empty bio"
+                                ? "This tutor hasn't added a bio yet."
+                                : tutor.Bio)
+                        </p>
+
+                        <div class="mb-3">
+                            @foreach (var specialty in tutor.Specialties)
+                            {
+                                <span class="badge rounded-pill bg-light text-dark border me-1 mb-1">
+                                    @specialty
+                                </span>
+                            }
+                        </div>
+
+                        <p class="text-muted small mb-3">
+                            @tutor.Completed completed ·
+                            @tutor.Incomplete incomplete
+                        </p>
+
+                        <div class="mt-auto">
+                            <a asp-controller="Profile"
+                               asp-action="Index"
+                               asp-route-id="@tutor.UserName"
+                               class="btn btn-outline-dark w-100">
+                                View profile
+                            </a>
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
