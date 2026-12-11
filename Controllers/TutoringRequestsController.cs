@@ -314,13 +314,27 @@ public class TutoringRequestsController(
         }
         db.TutoringTransactions.Add(transaction);
 
-        // one chat per transaction
-        db.Conversations.Add(new Conversation
+        // one chat per transaction: reuse the pre-accept chat if they already talked
+        var chat = await db.Conversations.FirstOrDefaultAsync(c =>
+            c.DeletedAt == null && c.TransactionId == null && c.ExpiresAt > now &&
+            ((c.StudentId == userId && c.TutorId == application.ApplicantId) ||
+             (c.StudentId == application.ApplicantId && c.TutorId == userId)));
+
+        if (chat != null)
         {
-            StudentId = userId,
-            TutorId = application.ApplicantId,
-            Transaction = transaction
-        });
+            chat.StudentId = userId;                    // the request's author is the student
+            chat.TutorId = application.ApplicantId;
+            chat.Transaction = transaction;             // now it lasts until the session ends (+7 days)
+        }
+        else
+        {
+            db.Conversations.Add(new Conversation
+            {
+                StudentId = userId,
+                TutorId = application.ApplicantId,
+                Transaction = transaction
+            });
+        }
 
         application.Status = ApplicationStatus.Accepted;
         foreach (var other in request.Applications.Where(a => a.Id != applicationId

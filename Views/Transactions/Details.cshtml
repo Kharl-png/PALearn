@@ -300,7 +300,11 @@
                         <div class="text-muted small">@@@other.UserName · @other.Course @other.YearLevel-@other.Section</div>
                     </div>
                 </div>
-                @* TODO: "Open chat" button goes here once the Chat task exists *@
+                <div class="d-flex flex-wrap gap-2">
+                    <form asp-controller="Chat" asp-action="Start" method="post" class="d-inline">
+                        <input type="hidden" name="username" value="@other.UserName" />
+                        <button type="submit" class="btn btn-warning border-dark rounded-pill px-3 fw-semibold">Open chat</button>
+                    </form>
                 @if (isStudent)
                 {
                     <a asp-controller="TutoringRequests" asp-action="Details" asp-route-id="@Model.RequestId"
@@ -311,6 +315,7 @@
                     <a asp-controller="BrowseRequests" asp-action="Details" asp-route-id="@Model.RequestId"
                        class="btn btn-outline-dark rounded-pill px-3">View request</a>
                 }
+                </div>
             </div>
         </div>
 
