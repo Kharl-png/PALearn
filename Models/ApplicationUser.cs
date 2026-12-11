@@ -1,13 +1,18 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PALearn.Infrastructures;
 using System.ComponentModel.DataAnnotations;
 
 namespace PALearn.Models;
 
 public class ApplicationUser : IdentityUser
 {
+
     [Required(ErrorMessage = "Course is required"), MaxLength(100)]
     public string Course { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Full name is required"), MaxLength(100)]
+    public string FullName { get; set; } = string.Empty;
 
     [Range(1, 6, ErrorMessage = "Year level must be between 1 and 6")]
     public byte? YearLevel { get; set; }
@@ -24,6 +29,8 @@ public class ApplicationUser : IdentityUser
 
     [MaxLength(1000, ErrorMessage = "Bio is too long (max 1000 characters)")]
     public string? Bio { get; set; } = "Empty bio";
+    [MaxLength(32)]
+    public string AvatarKey { get; set; } = Avatars.Default;
 
     public bool IsVerified { get; set; }                 // admin approves COR / ID
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

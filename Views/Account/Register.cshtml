@@ -1,45 +1,137 @@
 ﻿@model PALearn.Models.ViewModels.RegisterViewModel
-<h1>Register</h1>
+@using PALearn.Infrastructures
+@{
+    ViewData["HideFooter"] = true;
+}
+<div class="register">
+    <div class="row content-row">
+        <div class="col-12 col-md-6 left-cell">
+            <div class="left-content">
+                <h1>Join PALearn</h1>
+                <form asp-action="Register" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" style="color: red;"></div>
 
-<form asp-action="Register" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="ModelOnly"></div>
+                    <div class="field">
+                        <h4>Name:</h4>
+                        <input asp-for="UserName" class="text-input" />
+                        <span asp-validation-for="UserName" style="color: red;"></span>
+                    </div>
+                    <div class="field">
+                        <h4>Full name:</h4>
+                        <input asp-for="FullName" class="text-input" />
+                        <span asp-validation-for="FullName" style="color: red;"></span>
+                    </div>
+                    <div class="field">
+                        <h4>PUP webmail:</h4>
+                        <input asp-for="Email" class="text-input" />
+                        <span asp-validation-for="Email" style="color: red;"></span>
+                    </div>
+                    <div class="row field-row">
+                        <div class="col-12 col-md-6">
+                            <div class="field">
+                                <h4>Password:</h4>
+                                <input asp-for="Password" class="text-input" />
+                                <span asp-validation-for="Password" style="color: red;"></span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="field">
+                                <h4>Confirm password:</h4>
+                                <input asp-for="ConfirmPassword" class="text-input" />
+                                <span asp-validation-for="ConfirmPassword" style="color: red;"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row field-row">
+                        <div class="col-12 col-md-4">
+                            <div class="field">
+                                <h4>Course:</h4>
+                                <input asp-for="Course" class="text-input" />
+                                <span asp-validation-for="Course" style="color: red;"></span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="field">
+                                <h4>Year level:</h4>
+                                <input asp-for="YearLevel" class="text-input" />
+                                <span asp-validation-for="YearLevel" style="color: red;"></span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="field">
+                                <h4>Section:</h4>
+                                <input asp-for="Section" class="text-input" />
+                                <span asp-validation-for="Section" style="color: red;"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row field-row">
+                        <div class="col-12 col-md-6">
+                            <div class="field">
+                                <h4>Gender:</h4>
+                                <select asp-for="Gender" class="text-input">
+                                    <option value="">-- select --</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                    <option>Non-binary</option>
+                                    <option>Prefer not to say</option>
+                                </select>
+                                <span asp-validation-for="Gender"></span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="field">
+                                <h4>GPA (optional):</h4>
+                                <input asp-for="Gpa" class="text-input" />
+                                <span asp-validation-for="Gpa"></span>
+                            </div>
+                        </div>
+                    </div>
 
-    <p>Username: <input asp-for="UserName" /> <span asp-validation-for="UserName"></span></p>
-    <p>PUP webmail: <input asp-for="Email" /> <span asp-validation-for="Email"></span></p>
-    <p>Password: <input asp-for="Password" /> <span asp-validation-for="Password"></span></p>
-    <p>Confirm password: <input asp-for="ConfirmPassword" /> <span asp-validation-for="ConfirmPassword"></span></p>
+                    <div class="field">
+                        <h4>Introduction:</h4>
+                        <textarea asp-for="Bio" class="text-input"></textarea>
+                        <span asp-validation-for="Bio"></span>
+                    </div>
+                    <div class="field">
+                        <h4>Choose an avatar:</h4>
+                        <div class="avatar-group" role="radiogroup" aria-label="Choose an avatar">
+                            @foreach (var (key, path) in Avatars.Files)
+                            {
+                                <label class="avatar-option">
+                                    <input type="radio" name="AvatarKey" value="@key" checked="@(key == Model.AvatarKey)" />
+                                    <img src="@Url.Content(path)" alt="@key" />
+                                </label>
+                            }
+                        </div>
+                        <span asp-validation-for="AvatarKey"></span>
+                    </div>
+                    <div class="field">
+                        <h4>Upload COR:</h4>
+                        <input asp-for="VerificationFile" type="file" class="text-input" />
+                        <span asp-validation-for="VerificationFile" style="color: red;"></span>
+                    </div>
 
-    <p>Course / College department: <input asp-for="Course" /> <span asp-validation-for="Course"></span></p>
-    <p>Year level (students): <input asp-for="YearLevel" /> <span asp-validation-for="YearLevel"></span></p>
-    <p>Section (students): <input asp-for="Section" /> <span asp-validation-for="Section"></span></p>
+                    <p>
+                        <input asp-for="AcceptTerms" type="checkbox" />
+                        I have read, understood, and accepted the
+                        <a asp-controller="Legal" asp-action="Terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+                        and the
+                        <a asp-controller="Legal" asp-action="Privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+                        <span asp-validation-for="AcceptTerms"></span>
+                    </p>
 
-    <p>
-        Gender:
-        <select asp-for="Gender">
-            <option value="">-- select --</option>
-            <option>Male</option>
-            <option>Female</option>
-            <option>Non-binary</option>
-            <option>Prefer not to say</option>
-        </select>
-    </p>
-
-    <p>GPA (optional): <input asp-for="Gpa" /> <span asp-validation-for="Gpa"></span></p>
-    <p>Introduction: <textarea asp-for="Bio"></textarea> <span asp-validation-for="Bio"></span></p>
-
-    <p>
-        Upload COR: <input asp-for="VerificationFile" type="file" />
-        <span asp-validation-for="VerificationFile"></span>
-    </p>
-
-    <p>
-        <input asp-for="AcceptTerms" type="checkbox" />
-        I have read, understood, and accepted the
-        <a asp-controller="Legal" asp-action="Terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>
-        and the
-        <a asp-controller="Legal" asp-action="Privacy" target="_blank" rel="noopener">Privacy Policy</a>.
-        <span asp-validation-for="AcceptTerms"></span>
-    </p>
-
-    <button type="submit">Create account</button>
-</form>
+                    <button type="submit" class="orange-button">Create account</button>
+                </form>
+                <p>Already have an account? <a asp-action="Login">Sign in</a></p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 right-cell">
+            <h2>Three steps to your first session</h2>
+            <div><span>1</span>Sign up with your PUP webmail</div>
+            <div><span>2</span>Post what you need help with</div>
+            <div><span>3</span>Pick a tutor and start learning</div>
+            <img src="@Url.Content("~/assets/account/RegisterArt.webp")" alt="PALearn" />
+        </div>
+    </div>
+</div>

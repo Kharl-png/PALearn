@@ -1,75 +1,42 @@
 ﻿@model IEnumerable<PALearn.Models.ApplicationUser>
+@using PALearn.Infrastructures
 @{
-    ViewData["Title"] = "Users";
+    ViewData["Title"] = "Manage Users";
     var roles = (Dictionary<string, string>)ViewData["Roles"]!;
     var search = ViewData["Search"] as string;
-    var role = (string)ViewData["Role"]!;
-    var status = (string)ViewData["Status"]!;
+    var filter = (string)ViewData["Filter"]!;
     var banThreshold = (DateTimeOffset)ViewData["BanThreshold"]!;
-
-    var roleOptions = new[] { ("all", "All"), ("student", "Student"), ("tutor", "Tutor") };
-    var statusOptions = new[] { ("all", "All"), ("verified", "Verified"), ("pending", "Pending"), ("banned", "Banned") };
-    var filtersActive = role != "all" || status != "all";
+    var pending = (HashSet<string>)ViewData["Pending"]!;
 }
+<div class="users">
+    <h1>Manage Users</h1>
 
-<h1 class="fw-bold mb-3">Users</h1>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+    <form method="get" class="mb-3 d-flex gap-2">
+        <input name="search" value="@search" class="form-control" placeholder="Search username or email" />
+        <select name="filter" class="form-select" style="max-width:160px">
+            <option value="all" selected="@(filter == "all")">All</option>
+            <option value="active" selected="@(filter == "active")">Active</option>
+            <option value="banned" selected="@(filter == "banned")">Banned</option>
+        </select>
+        <button class="orange-button">Search</button>
+    </form>
 
-<form method="get" class="card card-body mb-3">
-    <div class="d-flex gap-2 align-items-center">
-        <input name="search" value="@search" class="form-control" placeholder="Username or email" />
-
-        <div class="dropdown">
-            <button type="button" class="btn @(filtersActive ? "btn-primary" : "btn-outline-secondary") rounded-circle"
-                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Filters">
-                &#9660;
-            </button>
-            <div class="dropdown-menu dropdown-menu-end p-3" style="min-width:300px">
-                <div class="small text-uppercase text-muted fw-semibold mb-2">Role</div>
-                <div class="d-flex flex-wrap gap-1 mb-3">
-                    @foreach (var (val, label) in roleOptions)
-                    {
-                        <input type="radio" class="btn-check" name="role" id="role-@val" value="@val" checked="@(role == val)" />
-                        <label class="btn btn-sm btn-outline-primary rounded-pill" for="role-@val">@label</label>
-                    }
-                </div>
-
-                <div class="small text-uppercase text-muted fw-semibold mb-2">Status</div>
-                <div class="d-flex flex-wrap gap-1 mb-3">
-                    @foreach (var (val, label) in statusOptions)
-                    {
-                        <input type="radio" class="btn-check" name="status" id="status-@val" value="@val" checked="@(status == val)" />
-                        <label class="btn btn-sm btn-outline-primary rounded-pill" for="status-@val">@label</label>
-                    }
-                </div>
-
-                <div class="d-flex justify-content-between border-top pt-2">
-                    <a asp-action="Index" asp-route-search="@search" class="btn btn-sm btn-outline-secondary rounded-pill">Clear</a>
-                    <button type="submit" class="btn btn-sm btn-warning rounded-pill px-3">Apply</button>
-                </div>
-            </div>
-        </div>
-
-        <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">Search</button>
-    </div>
-</form>
-
-<div class="card">
-    <table class="table align-middle mb-0">
+    <table class="table align-middle">
         <thead>
-            <tr class="text-uppercase small text-muted">
-                <th class="ps-3">User</th>
+            <tr>
+                <th>User</th>
                 <th>Role</th>
+                <th>Verified</th>
                 <th>Status</th>
-                <th>Joined</th>
                 <th></th>
             </tr>
         </thead>
@@ -78,83 +45,57 @@
             {
                 var isBanned = u.LockoutEnd != null && u.LockoutEnd > banThreshold;
                 var isTempLocked = !isBanned && u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow;
-                var displayRole = roles.TryGetValue(u.Id, out var r) ? r : "Student";
-                var initial = string.IsNullOrEmpty(u.UserName) ? "?" : u.UserName[..1].ToUpper();
+                var role = roles.TryGetValue(u.Id, out var r) ? r : "-";
                 <tr>
-                    <td class="ps-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-circle border border-dark d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
-                                 style="width:40px;height:40px">
-                                @initial
-                            </div>
-                            <div>
-                                <div class="fw-bold">@u.UserName</div>
-                                <div class="text-muted small">@u.Email</div>
-                            </div>
+                    <td class="d-flex align-content-center">
+                        <img src="@Url.Content(Avatars.PathFor(u.AvatarKey))" alt="" width="56" height="56" class="rounded-circle flex-shrink-0 me-3 ms-1" />
+                        <div class="d-flex flex-column">
+                            <strong>@u.UserName</strong>
+                            <p>@u.Email</p>
                         </div>
                     </td>
-                    <td>@displayRole</td>
+                    <td>@role</td>
+                    <td>
+                        @if (u.IsVerified)
+                        {
+                            <span class="badge bg-success">Verified</span>
+                        }
+                        else if (pending.Contains(u.Id))
+                        {
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Unverified</span>
+                        }
+                    </td>
                     <td>
                         @if (isBanned)
                         {
-                            <span class="badge rounded-pill text-bg-light border border-warning text-warning">Banned</span>
+                            <span class="badge bg-danger">Banned</span>
                         }
                         else if (isTempLocked)
                         {
 
-                            <span class="badge rounded-pill text-bg-warning">Locked (temp)</span>
-                        }
-                        else if (!u.IsVerified)
-                        {
-
-                            <span class="badge rounded-pill text-bg-light border">Pending verification</span>
+                            <span class="badge bg-warning text-dark">Locked (temp)</span>
                         }
                         else
                         {
 
-                            <span class="badge rounded-pill text-bg-info">Verified</span>
+                            <span class="badge bg-success">Active</span>
                         }
                     </td>
-                    <td>@(((DateTime?)u.TermsAcceptedAt)?.ToLocalTime().ToString("MMM d, yyyy") ?? "-")</td>
-                    <td class="text-end pe-3">
-                        <div class="d-inline-flex gap-2 align-items-center">
-                            @* TODO: point this at the profile page once it exists *@
-                            <a asp-controller="Profile" asp-action="Index" asp-route-id="@u.Id"
-                               class="btn btn-sm btn-outline-dark rounded-pill px-3">Open</a>
-
-                            @if (displayRole != "Admin")
-                            {
-                                @if (isBanned || isTempLocked)
-                                {
-                                    <form asp-action="Unban" method="post" class="d-inline">
-                                        <input type="hidden" name="id" value="@u.Id" />
-                                        <input type="hidden" name="search" value="@search" />
-                                        <input type="hidden" name="role" value="@role" />
-                                        <input type="hidden" name="status" value="@status" />
-                                        <button class="btn btn-sm btn-outline-success rounded-pill px-3">Unban</button>
-                                    </form>
-                                }
-                                else
-                                {
-                                    <form asp-action="Ban" method="post" class="d-inline"
-                                          onsubmit="return confirm('Ban @u.UserName?');">
-                                        <input type="hidden" name="id" value="@u.Id" />
-                                        <input type="hidden" name="search" value="@search" />
-                                        <input type="hidden" name="role" value="@role" />
-                                        <input type="hidden" name="status" value="@status" />
-                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3">Ban</button>
-                                    </form>
-                                }
-                            }
-                        </div>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@u.Id" asp-route-search="@search" asp-route-filter="@filter"
+                           class="white-button">View</a>
                     </td>
                 </tr>
             }
         </tbody>
     </table>
-</div>
 
-@if (!Model.Any())
-{
-    <p class="text-muted mt-3">No users found.</p>
-}
+    @if (!Model.Any())
+    {
+        <p class="text-muted">No users found.</p>
+    }
+</div>

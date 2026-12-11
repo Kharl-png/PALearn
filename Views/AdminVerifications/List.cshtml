@@ -1,147 +1,90 @@
-﻿@model PALearn.Models.ViewModels.VerificationListViewModel
-@using PALearn.Models
-@functions {
-    static string TimeAgo(DateTime utc)
-    {
-        var span = DateTime.UtcNow - utc;
-        if (span.TotalMinutes < 1) return "just now";
-        if (span.TotalHours < 1) return $"{(int)span.TotalMinutes}m ago";
-        if (span.TotalDays < 1) return $"{(int)span.TotalHours}h ago";
-        return $"{(int)span.TotalDays}d ago";
-    }
-}
+﻿@model IEnumerable<PALearn.Models.VerificationRequest>
+@using PALearn.Infrastructures
 @{
-    ViewData["Title"] = Model.Title;
-    var isTutor = Model.Type == VerificationType.TutorCredential;
+    var current = (VerificationStatus)ViewData["Status"]!;
+    var listAction = (string)ViewData["ListAction"]!;
+    var fileLabel = (string)ViewData["FileLabel"]!;
 }
 
-<h1 class="fw-bold mb-3">@Model.Title</h1>
+<section class="list">
+    <h1 class="mb-3">@ViewData["Title"]</h1>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
-
-<ul class="nav nav-pills mb-4">
-    @foreach (var s in Enum.GetValues<VerificationStatus>())
+    @if (TempData["Success"] != null)
     {
-        var count = Model.Counts.TryGetValue(s, out var c) ? c : 0;
-        <li class="nav-item">
-            <a class="nav-link @(s == Model.Status ? "active" : "")"
-               asp-action="@Model.ActionName" asp-route-status="@s">
-                @s <span class="badge rounded-pill text-bg-light border ms-1">@count</span>
-            </a>
-        </li>
+        <div class="alert alert-success">@TempData["Success"]</div>
     }
-</ul>
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
 
-@foreach (var r in Model.Requests)
-{
-    var a = r.Applicant;
-    var hasFile = !string.IsNullOrEmpty(r.FilePath);
-    var subjects = Model.SubjectsByUser.TryGetValue(r.ApplicantId, out var list) ? list : [];
-    var initial = string.IsNullOrEmpty(a.UserName) ? "?" : a.UserName[..1].ToUpper();
-    var classLine = $"Year {a.YearLevel?.ToString() ?? "-"} · {a.Course} {a.YearLevel}-{a.Section}";
+    <ul class="nav">
+        @foreach (var s in Enum.GetValues<VerificationStatus>())
+        {
+            <li class="nav-item">
+                <a class="@(s == current ? "orange-button" : "orange-stroke-button")"
+                   asp-action="@listAction" asp-route-status="@s">@s</a>
+            </li>
+        }
+    </ul>
 
-    <div class="card mb-3 border-dark">
-        <div class="card-body">
+    @foreach (var item in Model)
+    {
+        var a = item.Applicant;
+        <div class="card mb-3" id="req-@item.Id">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="@Url.Content(Avatars.PathFor(a.AvatarKey))" alt="" width="56" height="56"
+                         class="rounded-circle flex-shrink-0" />
 
-            @* TOP: avatar + info, file button on the right *@
-            <div class="d-flex justify-content-between align-items-start gap-3">
-                <div class="d-flex gap-3">
-                    <div class="rounded-circle border border-dark d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
-                         style="width:56px;height:56px">
-                        @initial
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">@a.UserName</div>
+                        <div class="text-muted small">@a.Email</div>
+                        <div class="text-muted small">
+                            @a.Course @a.YearLevel - @a.Section
+                            <span class="ms-2">@item.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                        </div>
                     </div>
-                    <div>
-                        <div class="fw-bold">@a.UserName</div>
-                        @if (!isTutor)
-                        {
-                            <div class="text-muted small">@a.Email · @@@a.UserName</div>
-                            <div class="text-muted small">@classLine · submitted @TimeAgo(r.CreatedAt)</div>
-                        }
-                        else
-                        {
-                            <div class="text-muted small">
-                                @classLine · @(a.Gpa != null ? $"GPA {a.Gpa}" : "No GPA listed")
+
+                    <a asp-action="ViewFile" asp-route-id="@item.Id" target="_blank"
+                       class="white-button">@fileLabel ↗</a>
+                </div>
+
+                <hr />
+
+                @if (item.Status == VerificationStatus.Pending)
+                {
+                    <div class="d-flex gap-2 align-items-center">
+                        <form asp-action="Approve" asp-route-id="@item.Id" method="post">
+                            <button type="submit" class="orange-button">Approve</button>
+                        </form>
+
+                        <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="flex-grow-1">
+                            <div class="reject-group">
+                                <input type="text" name="reason" class="form-control text-input"
+                                       placeholder="Rejection message" maxlength="500" required />
+                                <button type="submit" class="orange-stroke-button">Reject</button>
                             </div>
-                            <div class="text-muted small">Applied @TimeAgo(r.CreatedAt)</div>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <div class="small text-muted">
+                        @item.Status by @(item.ReviewedBy?.UserName ?? "unknown")
+                        on @(item.ReviewedAt?.ToLocalTime().ToString("MMM d, yyyy h:mm tt"))
+                        @if (!string.IsNullOrEmpty(item.RejectionReason))
+                        {
+                            <div class="mt-1"><strong>Reason:</strong> @item.RejectionReason</div>
                         }
                     </div>
-                </div>
-
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge text-bg-@(r.Status == VerificationStatus.Approved ? "success" : r.Status == VerificationStatus.Rejected ? "secondary" : "warning")">@r.Status</span>
-                    @if (hasFile)
-                    {
-                        <a asp-action="ViewFile" asp-route-id="@r.Id" target="_blank" rel="noopener"
-                           class="btn btn-outline-dark btn-sm rounded-pill">
-                            @(isTutor ? "View attachment" : "View COR") &#8599;
-                        </a>
-                    }
-                    else
-                    {
-                        <span class="text-muted small">No file</span>
-                    }
-                </div>
+                }
             </div>
-
-            @* TUTOR ONLY: subject chips *@
-            @if (isTutor)
-            {
-                <div class="mt-3">
-                    @foreach (var name in subjects)
-                    {
-                        <span class="badge rounded-pill text-bg-light border border-dark me-1">@name</span>
-                    }
-                    @if (!subjects.Any())
-                    {
-                        <span class="text-muted small">No subjects chosen.</span>
-                    }
-                </div>
-            }
-
-            <hr />
-
-            @* BOTTOM: decision row *@
-            @if (r.Status == VerificationStatus.Pending)
-            {
-                <form method="post" asp-action="Approve" asp-route-id="@r.Id" class="d-flex gap-2 align-items-center">
-                    <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold"
-                            formnovalidate>
-                        Approve
-                    </button>
-                    <input name="reason" maxlength="500" required class="form-control"
-                           placeholder="@(isTutor ? "What should they improve?" : "Reason for rejecting (shown to the student)")" />
-                    <button type="submit" asp-action="Reject" asp-route-id="@r.Id"
-                            class="btn btn-outline-warning text-dark rounded-pill px-4 fw-semibold">
-                        Reject
-                    </button>
-                </form>
-            }
-            else
-            {
-                <div class="small text-muted">
-                    Reviewed by @(r.ReviewedBy?.UserName ?? "unknown")
-                    @if (r.ReviewedAt != null)
-                    {
-                        <text>· @r.ReviewedAt.Value.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</text>
-                    }
-                    @if (!string.IsNullOrEmpty(r.RejectionReason))
-                    {
-                        <div class="mt-1"><strong>Reason:</strong> @r.RejectionReason</div>
-                    }
-                </div>
-            }
         </div>
-    </div>
-}
+    }
 
-@if (!Model.Requests.Any())
-{
-    <p class="text-muted">No @Model.Status.ToString().ToLower() @(isTutor ? "tutor applications" : "student verifications").</p>
-}
+    @if (!Model.Any())
+    {
+        <p class="text-muted">No @current.ToString().ToLower() requests.</p>
+    }
+</section>

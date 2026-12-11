@@ -1,0 +1,149 @@
+﻿@model PALearn.Models.AdminUserDetailsViewModel
+@using PALearn.Infrastructures
+@{
+    var u = Model.User;
+    ViewData["Title"] = u.UserName;
+    var ph = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time"); // Philippines time
+    string Fmt(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ph)
+                                    .ToString("MMM d, yyyy · h:mm tt");
+    var isAdmin = Model.Role.Contains("Admin");
+}
+
+<div class="user-details">
+    <a asp-action="Index" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter">&larr; Back to users</a>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success mt-2">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger mt-2">@TempData["Error"]</div>
+    }
+
+    <!-- Header card -->
+    <div class="border border-dark rounded-4 p-4 my-3 d-flex align-items-center gap-3">
+        <img src="@Url.Content(Avatars.PathFor(u.AvatarKey))" alt="" width="110" height="110" class="rounded-circle" />
+        <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="mb-0">@u.UserName</h2>
+                @if (Model.IsBanned)
+                {
+                    <span class="badge rounded-pill bg-danger">Banned</span>
+                }
+                else if (Model.IsTempLocked)
+                {
+
+                    <span class="badge rounded-pill bg-warning text-dark">Locked (temp)</span>
+                }
+                <span class="badge rounded-pill border border-dark text-dark">@Model.Role</span>
+                @if (Model.VerificationStatus == "Pending")
+                {
+                    <span class="badge rounded-pill bg-warning text-dark">Pending</span>
+                }
+            </div>
+            <div class="text-muted">
+                @u.Email · Year @u.YearLevel · @u.Course @u.Section
+            </div>
+        </div>
+        @* Link to the user's public profile here once that page exists *@
+    </div>
+
+    <div class="row g-3">
+        <!-- Left column -->
+        <div class="col-md-6">
+            <div class="border rounded-4 p-4 mb-3">
+                <h5>Account</h5>
+                <dl class="row mb-0">
+                    <dt class="col-5 fw-normal text-muted">Joined</dt>
+                    <dd class="col-7 fw-semibold">@Fmt(u.CreatedAt)</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Accepted terms</dt>
+                    <dd class="col-7 fw-semibold">@(u.TermsAcceptedAt is { } t ? Fmt(t) : "-")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Gender</dt>
+                    <dd class="col-7 fw-semibold">@(u.Gender ?? "-")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Verification</dt>
+                    <dd class="col-7 fw-semibold">@Model.VerificationStatus</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Documents</dt>
+                    <dd class="col-7 fw-semibold">
+                        @if (!Model.Documents.Any())
+                        {
+                            <span>-</span>
+                        }
+                        @foreach (var d in Model.Documents)
+                        {
+                            @* Point this href at whatever action you already use to open the COR/ID file *@
+                            <a href="@Url.Content(d.FilePath)" target="_blank">@d.Type</a>
+                            <span class="text-muted small">(@d.Status)</span>
+                            <br />
+                        }
+                    </dd>
+                </dl>
+            </div>
+
+            <div class="border rounded-4 p-4">
+                <h5>History and ratings</h5>
+                @* TODO: Completed / Incomplete / Rating / Complaints counts from your transaction, rating and ticket tables *@
+            </div>
+        </div>
+
+        <!-- Right column -->
+        <div class="col-md-6">
+            @if (Model.IsBanned)
+            {
+                <div class="rounded-4 p-4 mb-3" style="background:#bfe3f5">
+                    <h5>Banned</h5>
+                    <p class="mb-1">Reason: @(Model.ActiveBan?.Reason ?? "No reason recorded.")</p>
+                    @if (Model.ActiveBan != null)
+                    {
+                        <p class="small text-muted">Since @Fmt(Model.ActiveBan.BannedAt)</p>
+                    }
+                    <form asp-action="Unban" method="post" onsubmit="return confirm('Unban @u.UserName?');">
+                        <input type="hidden" name="id" value="@u.Id" />
+                        <input type="hidden" name="search" value="@Model.Search" />
+                        <input type="hidden" name="filter" value="@Model.Filter" />
+                        <button class="btn btn-outline-dark rounded-pill px-4">Unban account…</button>
+                    </form>
+                </div>
+            }
+            else if (!isAdmin)
+            {
+                <div class="border rounded-4 p-4 mb-3">
+                    <h5>Account status</h5>
+                    <p class="text-muted">@(Model.IsTempLocked ? "Temporarily locked after failed logins." : "Active.")</p>
+                    <button class="btn btn-outline-danger rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#banModal">
+                        Ban account…
+                    </button>
+                </div>
+            }
+
+            <div class="rounded-4 p-4" style="background:#bfe3f5">
+                <h5>Complaints</h5>
+                @* TODO: list complaints/tickets about this user, each with an "Open complaint" link *@
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Ban modal -->
+<div class="modal fade" id="banModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="Ban" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Ban @u.UserName</h5></div>
+            <div class="modal-body">
+                <input type="hidden" name="id" value="@u.Id" />
+                <input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="filter" value="@Model.Filter" />
+                <label class="form-label" for="reason">Reason</label>
+                <textarea id="reason" name="reason" class="form-control" rows="3" maxlength="500" required></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger">Ban</button>
+            </div>
+        </form>
+    </div>
+</div>
