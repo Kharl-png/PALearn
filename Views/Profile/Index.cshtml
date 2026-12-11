@@ -1,0 +1,146 @@
+﻿@model PALearn.Models.ViewModels.ProfileViewModel
+@using PALearn.Infrastructures
+@{
+    Layout = "_AppLayout";
+    var u = Model.User;
+    var name = string.IsNullOrWhiteSpace(u.FullName) ? u.UserName : u.FullName;
+    ViewData["Title"] = name;
+
+    string Stars(int n) => new string('★', n) + new string('☆', 5 - n);
+
+    var meta = "@" + u.UserName;
+    if (u.YearLevel != null) meta += $" · Year {u.YearLevel}";
+    var section = $"{u.Course} {u.YearLevel}-{u.Section}".Trim();
+    if (!string.IsNullOrWhiteSpace(u.Section)) meta += " · " + section;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+
+        <div class="card border-dark mb-3">
+            <div class="card-body p-4 d-flex align-items-center gap-4">
+                <img src="@Url.Content(Avatars.PathFor(u.AvatarKey))" alt="" width="120" height="120" class="rounded-circle border" />
+                <div class="flex-grow-1">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h1 class="fw-bold mb-0">@name</h1>
+                        @if (Model.IsTutor)
+                        {
+                            <span class="badge rounded-pill text-bg-warning">● Tutor</span>
+                        }
+                    </div>
+                    <div class="text-muted">@meta</div>
+                    @if (Model.AverageRating != null)
+                    {
+                        <div class="text-warning">@Stars((int)Math.Round(Model.AverageRating.Value))
+                            <span class="text-muted small">@Model.AverageRating.Value.ToString("0.0") · @Model.ReviewCount review@(Model.ReviewCount == 1 ? "" : "s")</span>
+                        </div>
+                    }
+                </div>
+                @if (Model.IsOwner)
+                {
+                    <a asp-action="Edit" class="btn btn-outline-dark rounded-pill px-3">Edit profile</a>
+                }
+                @* TODO: "Report" link goes here once Customer Support exists *@
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">About</h2>
+                <p class="mb-0">@(string.IsNullOrWhiteSpace(u.Bio) ? "Empty bio" : u.Bio)</p>
+            </div>
+        </div>
+
+        @if (Model.IsTutor)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">Specialties</h2>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var s in Model.Specialties)
+                        {
+                            <span class="badge rounded-pill text-bg-light border text-dark fw-semibold">@s</span>
+                        }
+                    </div>
+                    @if (u.Gpa != null)
+                    {
+                        <hr />
+                        <div><span class="text-muted me-2">GPA</span><strong>@u.Gpa.Value.ToString("0.00")</strong></div>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">What students say</h2>
+                    @if (!Model.Reviews.Any())
+                    {
+                        <p class="text-muted mb-0">No reviews yet.</p>
+                    }
+                    @foreach (var r in Model.Reviews)
+                    {
+                        <div class="d-flex gap-3 mb-3">
+                            <img src="@Url.Content(Avatars.PathFor(r.AvatarKey))" alt="" width="40" height="40" class="rounded-circle border" />
+                            <div>
+                                <span class="text-warning">@Stars(r.Rating)</span>
+                                <span class="text-muted small">@r.StudentName · @r.Date.ToLocalTime().ToString("MMM d")</span>
+                                @if (!string.IsNullOrEmpty(r.Comment))
+                                {
+                                    <div>“@r.Comment”</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else if (Model.PreferredSubjects.Any())
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">Preferred subjects</h2>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var s in Model.PreferredSubjects)
+                        {
+                            <span class="badge rounded-pill text-bg-light border text-dark fw-semibold">@s</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h5 fw-bold">Session history</h2>
+                <div class="row text-center my-3">
+                    <div class="col-6"><div class="h2 fw-bold mb-0">@Model.Completed</div><div class="small text-muted">Completed</div></div>
+                    <div class="col-6"><div class="h2 fw-bold mb-0">@Model.Incomplete</div><div class="small text-muted">Incomplete</div></div>
+                </div>
+                @if (Model.AverageRating != null)
+                {
+                    <hr />
+                    <span class="h3 fw-bold">@Model.AverageRating.Value.ToString("0.0")</span>
+                    <span class="text-muted small ms-1">average from @Model.ReviewCount student@(Model.ReviewCount == 1 ? "" : "s")</span>
+                }
+            </div>
+        </div>
+
+        @if (Model.IsTutor && !Model.IsOwner)
+        {
+            <div class="card bg-info-subtle border-0">
+                <div class="card-body text-center p-4">
+                    <h2 class="h5 fw-bold">Want @(name!.Split(' ')[0]) to help?</h2>
+                    <p class="small">Post a request. Tutors who teach this subject can apply to it.</p>
+                    <a asp-controller="TutoringRequests" asp-action="Create" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">Post a request</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
