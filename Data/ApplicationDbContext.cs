@@ -18,6 +18,7 @@ namespace PALearn.Data
         public DbSet<VerificationRequest> VerificationRequests => Set<VerificationRequest>();
         public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
         public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
+        public DbSet<UserBan> UserBans => Set<UserBan>();
 
         // Store every enum as readable text ("Pending") instead of a number
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

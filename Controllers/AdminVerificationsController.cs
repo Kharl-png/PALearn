@@ -13,32 +13,35 @@ public class AdminVerificationsController(
     UserManager<ApplicationUser> userManager,
     IWebHostEnvironment env) : Controller
 {
-    // LIST (pending by default, oldest first)
-    public async Task<IActionResult> Index(VerificationStatus status = VerificationStatus.Pending)
+    // PAGE 1: "Verifications" (BasicCredentials)
+    public Task<IActionResult> Index(VerificationStatus status = VerificationStatus.Pending)
+        => List(VerificationType.BasicCredential, status,
+                title: "Student verifications", listAction: nameof(Index), fileLabel: "View COR");
+
+    // PAGE 2: "Tutor applications" (TutorCredentials)
+    public Task<IActionResult> Tutors(VerificationStatus status = VerificationStatus.Pending)
+        => List(VerificationType.TutorCredential, status,
+                title: "Tutor applications", listAction: nameof(Tutors), fileLabel: "View CV");
+
+    private async Task<IActionResult> List(
+        VerificationType type, VerificationStatus status,
+        string title, string listAction, string fileLabel)
     {
         var requests = await db.VerificationRequests
             .Include(v => v.Applicant)
-            .Where(v => v.Status == status)
+            .Include(v => v.ReviewedBy)
+            .Where(v => v.Type == type && v.Status == status)
             .OrderBy(v => v.CreatedAt)
             .ToListAsync();
 
+        ViewData["Title"] = title;
         ViewData["Status"] = status;
-        return View(requests);
+        ViewData["ListAction"] = listAction;
+        ViewData["FileLabel"] = fileLabel;
+        return View("List", requests);
     }
 
-    // DETAILS (file preview + approve/reject forms)
-    public async Task<IActionResult> Details(long id)
-    {
-        var request = await db.VerificationRequests
-            .Include(v => v.Applicant)
-            .Include(v => v.ReviewedBy)
-            .FirstOrDefaultAsync(v => v.Id == id);
-
-        if (request == null) return NotFound();
-        return View(request);
-    }
-
-    // PROTECTED FILE VIEWER: takes a request id, never a path from the URL
+    // PROTECTED FILE VIEWER (unchanged)
     public async Task<IActionResult> ViewFile(long id)
     {
         var request = await db.VerificationRequests.FindAsync(id);
@@ -47,7 +50,6 @@ public class AdminVerificationsController(
         var root = Path.GetFullPath(Path.Combine(env.ContentRootPath, "PrivateUploads"));
         var fullPath = Path.GetFullPath(Path.Combine(root, request.FilePath));
 
-        // Safety: the file must really be inside PrivateUploads
         if (!fullPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             return NotFound();
         if (!System.IO.File.Exists(fullPath))
@@ -62,10 +64,9 @@ public class AdminVerificationsController(
         };
 
         Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return PhysicalFile(fullPath, contentType); // shows inline in the browser
+        return PhysicalFile(fullPath, contentType);
     }
 
-    // APPROVE
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(long id)
     {
@@ -77,7 +78,7 @@ public class AdminVerificationsController(
         if (request.Status != VerificationStatus.Pending)
         {
             TempData["Error"] = "This request was already reviewed.";
-            return RedirectToAction(nameof(Details), new { id });
+            return BackToList(request.Type);
         }
 
         request.Status = VerificationStatus.Approved;
@@ -88,11 +89,17 @@ public class AdminVerificationsController(
 
         await db.SaveChangesAsync();
 
-        TempData["Success"] = $"{request.Applicant.UserName} was verified.";
-        return RedirectToAction(nameof(Index));
+        // Tutor credentials approved -> grant the Tutor role
+        if (request.Type == VerificationType.TutorCredential &&
+            !await userManager.IsInRoleAsync(request.Applicant, Roles.Tutor))
+        {
+            await userManager.AddToRoleAsync(request.Applicant, Roles.Tutor);
+        }
+
+        TempData["Success"] = $"{request.Applicant.UserName} was approved.";
+        return BackToList(request.Type);
     }
 
-    // REJECT (reason required)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(long id, string? reason)
     {
@@ -104,19 +111,19 @@ public class AdminVerificationsController(
         if (request.Status != VerificationStatus.Pending)
         {
             TempData["Error"] = "This request was already reviewed.";
-            return RedirectToAction(nameof(Details), new { id });
+            return BackToList(request.Type);
         }
 
         reason = reason?.Trim();
         if (string.IsNullOrEmpty(reason))
         {
             TempData["Error"] = "Please enter a reason for rejecting.";
-            return RedirectToAction(nameof(Details), new { id });
+            return BackToList(request.Type);
         }
         if (reason.Length > 500)
         {
             TempData["Error"] = "The reason cannot exceed 500 characters.";
-            return RedirectToAction(nameof(Details), new { id });
+            return BackToList(request.Type);
         }
 
         request.Status = VerificationStatus.Rejected;
@@ -128,6 +135,10 @@ public class AdminVerificationsController(
         await db.SaveChangesAsync();
 
         TempData["Success"] = $"{request.Applicant.UserName}'s request was rejected.";
-        return RedirectToAction(nameof(Index));
+        return BackToList(request.Type);
     }
+
+    private IActionResult BackToList(VerificationType type)
+        => RedirectToAction(type == VerificationType.TutorCredential
+            ? nameof(Tutors) : nameof(Index));
 }

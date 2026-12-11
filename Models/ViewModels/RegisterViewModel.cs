@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using PALearn.Infrastructures;
+using System.ComponentModel.DataAnnotations;
 
 namespace PALearn.Models.ViewModels;
 
@@ -6,9 +7,15 @@ public class RegisterViewModel
 {
     [Required(ErrorMessage = "Please enter a username.")]
     [StringLength(30, MinimumLength = 3, ErrorMessage = "Username must be between 3 and 30 characters.")]
-    [RegularExpression(@"^[A-Za-z0-9._-]+$",
-        ErrorMessage = "Username can only contain letters, numbers, dots, dashes, and underscores.")]
+    [RegularExpression(@"^[\p{L}\p{M}0-9._-]+$",
+    ErrorMessage = "Username can only contain letters, numbers, dots, dashes, and underscores.")]
     public string UserName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please enter your full name.")]
+    [StringLength(100, MinimumLength = 3, ErrorMessage = "Full name must be between 3 and 100 characters.")]
+    [RegularExpression(@"^[\p{L}\p{M} .'\u2019-]+$",
+    ErrorMessage = "Full name can only contain letters, spaces, periods, apostrophes, and hyphens.")]
+    public string FullName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Please enter your PUP webmail.")]
     [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
@@ -41,6 +48,7 @@ public class RegisterViewModel
 
     [StringLength(1000, ErrorMessage = "Your introduction cannot exceed 1000 characters.")]
     public string? Bio { get; set; }
+    public string AvatarKey { get; set; } = Avatars.Default;
 
     public IFormFile? VerificationFile { get; set; }
 
