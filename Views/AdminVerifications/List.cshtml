@@ -1,0 +1,90 @@
+﻿@model IEnumerable<PALearn.Models.VerificationRequest>
+@using PALearn.Infrastructures
+@{
+    var current = (VerificationStatus)ViewData["Status"]!;
+    var listAction = (string)ViewData["ListAction"]!;
+    var fileLabel = (string)ViewData["FileLabel"]!;
+}
+
+<section class="list">
+    <h1 class="mb-3">@ViewData["Title"]</h1>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <ul class="nav">
+        @foreach (var s in Enum.GetValues<VerificationStatus>())
+        {
+            <li class="nav-item">
+                <a class="@(s == current ? "orange-button" : "orange-stroke-button")"
+                   asp-action="@listAction" asp-route-status="@s">@s</a>
+            </li>
+        }
+    </ul>
+
+    @foreach (var item in Model)
+    {
+        var a = item.Applicant;
+        <div class="card mb-3" id="req-@item.Id">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="@Url.Content(Avatars.PathFor(a.AvatarKey))" alt="" width="56" height="56"
+                         class="rounded-circle flex-shrink-0" />
+
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">@a.UserName</div>
+                        <div class="text-muted small">@a.Email</div>
+                        <div class="text-muted small">
+                            @a.Course @a.YearLevel - @a.Section
+                            <span class="ms-2">@item.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</span>
+                        </div>
+                    </div>
+
+                    <a asp-action="ViewFile" asp-route-id="@item.Id" target="_blank"
+                       class="white-button">@fileLabel ↗</a>
+                </div>
+
+                <hr />
+
+                @if (item.Status == VerificationStatus.Pending)
+                {
+                    <div class="d-flex gap-2 align-items-center">
+                        <form asp-action="Approve" asp-route-id="@item.Id" method="post">
+                            <button type="submit" class="orange-button">Approve</button>
+                        </form>
+
+                        <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="flex-grow-1">
+                            <div class="reject-group">
+                                <input type="text" name="reason" class="form-control text-input"
+                                       placeholder="Rejection message" maxlength="500" required />
+                                <button type="submit" class="orange-stroke-button">Reject</button>
+                            </div>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <div class="small text-muted">
+                        @item.Status by @(item.ReviewedBy?.UserName ?? "unknown")
+                        on @(item.ReviewedAt?.ToLocalTime().ToString("MMM d, yyyy h:mm tt"))
+                        @if (!string.IsNullOrEmpty(item.RejectionReason))
+                        {
+                            <div class="mt-1"><strong>Reason:</strong> @item.RejectionReason</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted">No @current.ToString().ToLower() requests.</p>
+    }
+</section>

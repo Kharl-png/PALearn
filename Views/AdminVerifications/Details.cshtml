@@ -1,0 +1,71 @@
+﻿@model PALearn.Models.VerificationRequest
+@{
+    ViewData["Title"] = "Review Verification";
+    var isPdf = Model.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+}
+
+<a asp-action="Index" class="btn btn-link ps-0">&larr; Back to list</a>
+<h1 class="h3 mb-3">Review: @Model.Applicant.UserName</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <dl class="row">
+            <dt class="col-sm-4">Email</dt>
+            <dd class="col-sm-8">@Model.Applicant.Email</dd>
+            <dt class="col-sm-4">Type</dt>
+            <dd class="col-sm-8">@Model.Type</dd>
+            <dt class="col-sm-4">Course</dt>
+            <dd class="col-sm-8">@Model.Applicant.Course</dd>
+            <dt class="col-sm-4">Year/Section</dt>
+            <dd class="col-sm-8">@Model.Applicant.YearLevel / @Model.Applicant.Section</dd>
+            <dt class="col-sm-4">Submitted</dt>
+            <dd class="col-sm-8">@Model.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</dd>
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8">@Model.Status</dd>
+        </dl>
+
+        @if (Model.Status == VerificationStatus.Pending)
+        {
+            <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-4">
+                <button type="submit" class="btn btn-success">Approve</button>
+            </form>
+
+            <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                <label class="form-label" for="reason">Reason for rejecting</label>
+                <textarea id="reason" name="reason" class="form-control mb-2" rows="3" maxlength="500" required></textarea>
+                <button type="submit" class="btn btn-danger">Reject</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-secondary">
+                Reviewed by @(Model.ReviewedBy?.UserName ?? "unknown")
+                on @(Model.ReviewedAt?.ToLocalTime().ToString("MMM d, yyyy h:mm tt"))
+                @if (!string.IsNullOrEmpty(Model.RejectionReason))
+                {
+                    <div class="mt-2"><strong>Reason:</strong> @Model.RejectionReason</div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-md-7">
+        <h2 class="h6">Uploaded file</h2>
+        @if (isPdf)
+        {
+            <iframe src="@Url.Action("ViewFile", new { id = Model.Id })" style="width:100%;height:600px;border:1px solid #ddd"></iframe>
+        }
+        else
+        {
+            <img src="@Url.Action("ViewFile", new { id = Model.Id })" class="img-fluid border" alt="Uploaded document" />
+        }
+        <div class="mt-2">
+            <a href="@Url.Action("ViewFile", new { id = Model.Id })" target="_blank" class="small">Open in new tab</a>
+        </div>
+    </div>
+</div>

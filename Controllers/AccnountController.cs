@@ -1,10 +1,11 @@
-﻿using System.Text;
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using PALearn.Data;
+using PALearn.Infrastructures;
 using PALearn.Models;
 using PALearn.Models.ViewModels;
+using System.Text;
 
 namespace PALearn.Controllers;
 
@@ -27,15 +28,20 @@ public class AccountController(
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
         // Decide the account type from the email domain
+        if (string.IsNullOrWhiteSpace(model.Email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "Please enter your email.");
+            return View(model);
+        }
         var domain = model.Email.Split('@').Last();
-        var studentDomains = config.GetSection("StudentEmailDomains").Get<string[]>() ?? [];
+        var studentDomains = config["StudentEmailDomains"];
         var adminDomain = config["AdminEmailDomain"];
 
         // Admin-by-domain only works in Development, dapat iba domain ng admin on prod, kung hindi, tsaka na natin problemahin
         var isAdmin = env.IsDevelopment()
             && !string.IsNullOrWhiteSpace(adminDomain)
             && domain.Equals(adminDomain, StringComparison.OrdinalIgnoreCase);
-        var isStudent = studentDomains.Contains(domain, StringComparer.OrdinalIgnoreCase);
+        var isStudent = domain.Equals(studentDomains, StringComparison.OrdinalIgnoreCase);
 
         if (!isAdmin && !isStudent)
             ModelState.AddModelError(nameof(model.Email), "Please use your PUP webmail address.");
@@ -64,12 +70,15 @@ public class AccountController(
                     ModelState.AddModelError(nameof(model.VerificationFile), "The file cannot be larger than 5 MB.");
             }
         }
+        if (!Avatars.Files.ContainsKey(model.AvatarKey ?? ""))
+            ModelState.AddModelError(nameof(model.AvatarKey), "Please choose an avatar.");
 
         if (!ModelState.IsValid) return View(model);
 
         var user = new ApplicationUser
         {
             UserName = model.UserName,
+            FullName = model.FullName,
             Email = model.Email,
             Course = model.Course ?? string.Empty,
             YearLevel = isStudent ? model.YearLevel : null,
@@ -77,6 +86,7 @@ public class AccountController(
             Gender = model.Gender,
             Gpa = model.Gpa,
             Bio = model.Bio,
+            AvatarKey = model.AvatarKey,
             IsVerified = isAdmin,                 // admins need no COR review
             TermsAcceptedAt = DateTime.UtcNow
         };
