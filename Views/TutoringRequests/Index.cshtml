@@ -13,124 +13,129 @@
 @{
     var showArchived = (bool)ViewData["ShowArchived"]!;
     ViewData["Title"] = showArchived ? "Archive" : "My Requests";
+    ViewData["HideFooter"] = true;
+    ViewData["IsMyRequests"] = true;
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h1 class="fw-bold mb-0">@(showArchived ? "Archived requests" : "My help requests")</h1>
-    @if (showArchived)
+<div class="my-requests-page">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h1 class="fw-bold mb-0">@(showArchived ? "Archived requests" : "My help requests")</h1>
+        @if (showArchived)
+        {
+            <a asp-action="Index" class="btn btn-outline-dark rounded-pill px-4 fw-semibold">&larr; Back to my requests</a>
+        }
+        else
+        {
+            <a asp-action="Create" class="orange-button">Post a new request</a>
+        }
+    </div>
+
+    @if (TempData["Success"] != null)
     {
-        <a asp-action="Index" class="btn btn-outline-dark rounded-pill px-4 fw-semibold">&larr; Back to my requests</a>
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    @if (Model.Any())
+    {
+        <div class="card mb-3">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr class="text-uppercase small text-muted">
+                        <th class="ps-3">Request</th>
+                        <th>Subject</th>
+                        <th>Budget</th>
+                        <th>Applicants</th>
+                        <th>Status</th>
+                        @if (!showArchived)
+                        {
+                            <th></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                @if (showArchived)
+                                {
+                                    <div class="fw-bold">@r.Title</div>
+                                }
+                                else
+                                {
+                                    <a asp-action="Details" asp-route-id="@r.Id" class="fw-bold text-dark text-decoration-none">@r.Title</a>
+                                }
+                                <div class="text-muted small">Posted @TimeAgo(r.CreatedAt)</div>
+                            </td>
+                            <td>@string.Join(", ", r.Subjects.Select(s => s.Subject.Name))</td>
+                            <td>₱@r.Budget.ToString("0.##")</td>
+                            <td>
+                                @r.Applications.Count
+                                @if (!showArchived && r.Applications.Any(a => a.Status == ApplicationStatus.Pending))
+                                {
+                                    <span class="badge rounded-pill text-bg-warning ms-1">New</span>
+                                }
+                            </td>
+                            <td>
+                                @if (r.Status == RequestStatus.Open)
+                                {
+                                    <span class="badge rounded-pill text-bg-info">● Open</span>
+                                }
+                                else if (r.Status == RequestStatus.Matched)
+                                {
+                                    <span class="badge rounded-pill text-bg-success">● Matched</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill text-bg-secondary">● Cancelled</span>
+                                }
+                            </td>
+                            @if (!showArchived)
+                            {
+                                <td class="text-end pe-3">
+                                    <div class="d-inline-flex gap-2">
+                                        <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-warning border-dark rounded-pill px-3">Open</a>
+                                        @if (r.Status == RequestStatus.Open)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3">Edit</a>
+                                        }
+                                        @if (r.Status != RequestStatus.Matched)
+                                        {
+                                            <form asp-action="Delete" asp-route-id="@r.Id" method="post"
+                                                  onsubmit="return confirm('Delete this request? It will be moved to the archive.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3">Delete</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!showArchived)
+        {
+            <a asp-action="Index" asp-route-showArchived="true" class="small text-muted">View archive</a>
+        }
+    }
+    else if (showArchived)
+    {
+        <p class="text-muted">Nothing in the archive.</p>
     }
     else
     {
-        <a asp-action="Create" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">Post a new request</a>
-    }
-</div>
-
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
-
-@if (Model.Any())
-{
-    <div class="card mb-3">
-        <table class="table align-middle mb-0">
-            <thead>
-                <tr class="text-uppercase small text-muted">
-                    <th class="ps-3">Request</th>
-                    <th>Subject</th>
-                    <th>Budget</th>
-                    <th>Applicants</th>
-                    <th>Status</th>
-                    @if (!showArchived)
-                    {
-                        <th></th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var r in Model)
-                {
-                    <tr>
-                        <td class="ps-3">
-                            @if (showArchived)
-                            {
-                                <div class="fw-bold">@r.Title</div>
-                            }
-                            else
-                            {
-                                <a asp-action="Details" asp-route-id="@r.Id" class="fw-bold text-dark text-decoration-none">@r.Title</a>
-                            }
-                            <div class="text-muted small">Posted @TimeAgo(r.CreatedAt)</div>
-                        </td>
-                        <td>@string.Join(", ", r.Subjects.Select(s => s.Subject.Name))</td>
-                        <td>₱@r.Budget.ToString("0.##")</td>
-                        <td>
-                            @r.Applications.Count
-                            @if (!showArchived && r.Applications.Any(a => a.Status == ApplicationStatus.Pending))
-                            {
-                                <span class="badge rounded-pill text-bg-warning ms-1">New</span>
-                            }
-                        </td>
-                        <td>
-                            @if (r.Status == RequestStatus.Open)
-                            {
-                                <span class="badge rounded-pill text-bg-info">● Open</span>
-                            }
-                            else if (r.Status == RequestStatus.Matched)
-                            {
-                                <span class="badge rounded-pill text-bg-success">● Matched</span>
-                            }
-                            else
-                            {
-                                <span class="badge rounded-pill text-bg-secondary">● Cancelled</span>
-                            }
-                        </td>
-                        @if (!showArchived)
-                        {
-                            <td class="text-end pe-3">
-                                <div class="d-inline-flex gap-2">
-                                    <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-warning border-dark rounded-pill px-3">Open</a>
-                                    @if (r.Status == RequestStatus.Open)
-                                    {
-                                        <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-dark rounded-pill px-3">Edit</a>
-                                    }
-                                    @if (r.Status != RequestStatus.Matched)
-                                    {
-                                        <form asp-action="Delete" asp-route-id="@r.Id" method="post"
-                                              onsubmit="return confirm('Delete this request? It will be moved to the archive.');">
-                                            <button type="submit" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3">Delete</button>
-                                        </form>
-                                    }
-                                </div>
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    @if (!showArchived)
-    {
+        <div class="text-center p-5 rounded-4 mb-3" style="border:2px dashed #cfc9b8">
+            <img src="@Url.Content("~/assets/requests/NoRequests.webp")" style="height: 120px" />
+            <h2 class="h5 fw-bold">Empty state (no requests yet)</h2>
+            <p class="text-muted">Tell tutors what you're stuck on, when you're free, and how much you can spend.</p>
+            <a asp-action="Create" class="orange-button">Post your first request</a>
+        </div>
         <a asp-action="Index" asp-route-showArchived="true" class="small text-muted">View archive</a>
     }
-}
-else if (showArchived)
-{
-    <p class="text-muted">Nothing in the archive.</p>
-}
-else
-{
-    <div class="text-center p-5 rounded-4 mb-3" style="border:2px dashed #cfc9b8">
-        <h2 class="h5 fw-bold">Empty state (no requests yet)</h2>
-        <p class="text-muted">Tell tutors what you're stuck on, when you're free, and how much you can spend.</p>
-        <a asp-action="Create" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">Post your first request</a>
-    </div>
-    <a asp-action="Index" asp-route-showArchived="true" class="small text-muted">View archive</a>
-}
+</div>

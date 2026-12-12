@@ -54,6 +54,7 @@ public class DashboardController(
         {
             Greeting = greeting,
             UserName = user.UserName ?? "",
+            Avatar = user.AvatarKey,
             ClassLine = $"{user.Course} {user.YearLevel}-{user.Section}".Trim(),
             IsTutor = User.IsInRole(Roles.Tutor),
 

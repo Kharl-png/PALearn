@@ -5,6 +5,8 @@
     --background-color: #FBF9F4;
     --off-white-stroke: #E9E4DA;
     --grey-text: #6B6B6B;
+    --light-orange: #fce4b7;
+    --light-blue: #BFE4F6;
 }
 
 html, body {
@@ -103,13 +105,14 @@ html {
 .no-text-decor {
     text-decoration: none;
 }
-
 .orange-text {
     color: var(--primary-color);
 }
-
 .blue-text {
     color: var(--secondary-color);
+}
+.dark-orange-text {
+    color: var(--dark-orange);
 }
 
 .orange-button {
@@ -120,7 +123,6 @@ html {
     font-weight: 600;
     color: black;
 }
-
 .orange-stroke-button {
     padding: 12px 24px !important;
     border: solid var(--primary-color) 3px;
@@ -129,7 +131,6 @@ html {
     color: var(--dark-orange);
     background: none;
 }
-
 .white-button {
     padding: 12px 24px !important;
     background-color: #fff;
@@ -137,6 +138,16 @@ html {
     border-radius: 1.75rem;
     font-weight: 600;
     color: black;
+}
+
+.bg-blue {
+    background-color: var(--secondary-color);
+}
+.bg-lblue {
+    background-color: var(--light-blue);
+}
+.bg-lorange {
+    background-color: var(--light-orange);
 }
 
 /* ---------- PAGE LAYOUT ---------- */
@@ -166,9 +177,32 @@ html {
     font-size: 2rem;
     font-weight: 800;
 }
+.nav-link {
+    padding: 0.75rem !important;
+    border-radius: 100rem;
+}
 
 .login-partial-nav {
     font-weight: 600;
+    color: black;
+}
+
+.login-partial-nav .logged-in a {
+    text-decoration: none;
+    padding: 0.25rem;
+    border: solid #E9E4DA 3px;
+    border-radius: 100rem;
+    display: flex;
+    align-items: center;
+    color: black;
+}
+.login-partial-nav .logged-in img {
+    height: 2.5rem;
+    border: solid 3px black;
+    border-radius: 50%;
+}
+.login-partial-nav .logged-in span {
+    margin: 0 0.75rem;
 }
 
 .footer .container {
@@ -330,14 +364,14 @@ footer {
     gap: 10px;
 }
 
-    .index .section3 .item img {
-        width: 100%;
-        border-radius: 10px;
-    }
+.index .section3 .item img {
+    width: 100%;
+    border-radius: 10px;
+}
 
-    .index .section3 .item p {
-        color: var(--grey-text);
-    }
+.index .section3 .item p {
+    color: var(--grey-text);
+}
 
 /* Section 4 */
 .index .section4 {
@@ -675,4 +709,43 @@ footer {
 
 .user-details {
     padding: 12vh 7.5vw;
+}
+
+/* ---------- STUDENT DASHBOARD ---------- */
+.student-dashboard {
+    padding: 6rem 7.5vw 1rem;
+}
+
+/* ---------- REQUEST ---------- */
+.create-request, .my-requests-page {
+    padding: 6rem 7.5rem 1rem;
+}
+.create-request {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---------- TUTOR VERIFICATION ----------*/
+.tutor-verification-page {
+    padding: 6rem 7.5rem 1rem;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tutor-verification-page .btn-check:checked + .btn-outline-secondary,
+.tutor-verification-page .btn-check:active + .btn-outline-secondary,
+.tutor-verification-page .btn-check:checked + .btn-outline-secondary:hover,
+.tutor-verification-page .btn-check:active + .btn-outline-secondary:hover {
+    background-color: var(--secondary-color);
+    border-color: var(--secondary-color);
+    color: #212529;
+}
+
+/* ---------- ADMIN DASHBOARD ---------- */
+.admin-dash {
+    padding: 6rem 7.5vw 1rem;
 }
