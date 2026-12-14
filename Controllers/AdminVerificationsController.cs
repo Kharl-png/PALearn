@@ -85,7 +85,8 @@ public class AdminVerificationsController(
         request.RejectionReason = null;
         request.ReviewedById = userManager.GetUserId(User);
         request.ReviewedAt = DateTime.UtcNow;
-        request.Applicant.IsVerified = true;
+        if (request.Type != VerificationType.TutorCredential)
+            request.Applicant.IsVerified = true;
 
         await db.SaveChangesAsync();
 
@@ -130,7 +131,8 @@ public class AdminVerificationsController(
         request.RejectionReason = reason;
         request.ReviewedById = userManager.GetUserId(User);
         request.ReviewedAt = DateTime.UtcNow;
-        request.Applicant.IsVerified = false;
+        if (request.Type != VerificationType.TutorCredential)
+            request.Applicant.IsVerified = false;
 
         await db.SaveChangesAsync();
 

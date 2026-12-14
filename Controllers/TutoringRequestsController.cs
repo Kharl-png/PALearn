@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
+using PALearn.Infrastructures;
 using PALearn.Models;
 using PALearn.Models.ViewModels;
 
@@ -55,6 +56,7 @@ public class TutoringRequestsController(
         if (!user.IsVerified) return Forbid();
 
         await ValidateSubjectAsync(vm, null);
+        ValidateSchedule(vm);
         if (!ModelState.IsValid)
         {
             await LoadSubjectsAsync(vm, null);
@@ -71,7 +73,10 @@ public class TutoringRequestsController(
             Location = vm.Location,
             Modality = vm.Modality,
             Budget = vm.Budget,
-            StruggleLevel = vm.StruggleLevel
+            StruggleLevel = vm.StruggleLevel,
+            ScheduleDaysMask = ScheduleConflicts.ToMask(vm.ScheduleDays),
+            ScheduleStart = vm.ScheduleStart,
+            ScheduleEnd = vm.ScheduleEnd
             // Status = Open, IsArchived = false, CreatedAt = now (model defaults)
         };
         request.Subjects.Add(new RequestSubject { SubjectId = vm.SubjectId! });
@@ -108,7 +113,10 @@ public class TutoringRequestsController(
             Location = request.Location,
             Modality = request.Modality,
             Budget = request.Budget,
-            StruggleLevel = request.StruggleLevel
+            StruggleLevel = request.StruggleLevel,
+            ScheduleDays = ScheduleConflicts.GetDays(request.ScheduleDaysMask).ToList(),
+            ScheduleStart = request.ScheduleStart,
+            ScheduleEnd = request.ScheduleEnd
         };
         await LoadSubjectsAsync(vm, currentSubject);
         return View(vm);
@@ -128,6 +136,7 @@ public class TutoringRequestsController(
 
         var currentSubject = request.Subjects.FirstOrDefault()?.SubjectId;
         await ValidateSubjectAsync(vm, currentSubject);
+        ValidateSchedule(vm);
         if (!ModelState.IsValid)
         {
             vm.Id = id;
@@ -143,6 +152,9 @@ public class TutoringRequestsController(
         request.Modality = vm.Modality;
         request.Budget = vm.Budget;
         request.StruggleLevel = vm.StruggleLevel;
+        request.ScheduleDaysMask = ScheduleConflicts.ToMask(vm.ScheduleDays);
+        request.ScheduleStart = vm.ScheduleStart;
+        request.ScheduleEnd = vm.ScheduleEnd;
 
         // Swap the subject only if it changed (RequestSubject's key includes the subject)
         if (currentSubject != vm.SubjectId)
@@ -219,6 +231,27 @@ public class TutoringRequestsController(
 
     }
 
+    private void ValidateSchedule(RequestFormViewModel vm)
+    {
+        vm.ScheduleDays ??= [];
+        if (vm.ScheduleDays.Any(day => !Enum.IsDefined(day)))
+            ModelState.AddModelError(nameof(vm.ScheduleDays), "Choose valid days of the week.");
+
+        var hasTimes = vm.ScheduleStart.HasValue || vm.ScheduleEnd.HasValue;
+        if (vm.ScheduleDays.Count == 0 && hasTimes)
+        {
+            ModelState.AddModelError(nameof(vm.ScheduleDays), "Choose at least one day for a fixed schedule.");
+            return;
+        }
+
+        var dayLength = TimeSpan.FromDays(1);
+        var invalidTime = (vm.ScheduleStart.HasValue && (vm.ScheduleStart.Value < TimeSpan.Zero || vm.ScheduleStart.Value >= dayLength))
+            || (vm.ScheduleEnd.HasValue && (vm.ScheduleEnd.Value < TimeSpan.Zero || vm.ScheduleEnd.Value >= dayLength));
+        if (vm.ScheduleDays.Count > 0 &&
+            (!vm.ScheduleStart.HasValue || !vm.ScheduleEnd.HasValue || invalidTime || vm.ScheduleStart >= vm.ScheduleEnd))
+            ModelState.AddModelError(nameof(vm.ScheduleStart), "Choose a valid start and end time for the selected days.");
+    }
+
     // REQUEST PAGE + APPLICANTS
     public async Task<IActionResult> Details(long id)
     {
@@ -231,6 +264,22 @@ public class TutoringRequestsController(
             .FirstOrDefaultAsync(r => r.Id == id && r.AuthorId == userId);
 
         if (request == null) return NotFound();   // not yours, or doesn't exist
+
+        var applicantIds = request.Applications.Select(a => a.ApplicantId).Distinct().ToList();
+        var activeSessions = await db.TutoringTransactions
+            .Include(t => t.Request)
+            .Where(t => applicantIds.Contains(t.TutorId)
+                && t.RequestId != id && t.Status == TransactionStatus.Ongoing)
+            .ToListAsync();
+        var scheduleConflicts = request.Applications
+            .Where(application => activeSessions.Any(t => t.TutorId == application.ApplicantId
+                && ScheduleConflicts.HasConflict(
+                    request.ScheduleDaysMask, request.ScheduleStart, request.ScheduleEnd,
+                    t.Request.ScheduleDaysMask, t.Request.ScheduleStart, t.Request.ScheduleEnd)))
+            .Select(application => application.ApplicantId)
+            .ToHashSet();
+
+        ViewData["ScheduleConflicts"] = scheduleConflicts;
         return View(request);
     }
 
@@ -288,6 +337,7 @@ public class TutoringRequestsController(
         if (downPayment < 0 || downPayment > fee)
             return Back(requestId, "The upfront payment must be between 0 and the agreed fee.", error: true);
 
+        var now = DateTime.UtcNow;
         var transaction = new TutoringTransaction
         {
             RequestId = request.Id,
@@ -295,18 +345,45 @@ public class TutoringRequestsController(
             TutorId = application.ApplicantId,
             Fee = fee,
             DownPayment = downPayment,
-            TotalPaid = downPayment,
-            Status = TransactionStatus.Ongoing
+            TotalPaid = 0,                                   // only confirmed payments count
+            Status = TransactionStatus.Ongoing,
+            AcceptedAt = now,
+            StartedAt = downPayment == 0 ? now : null        // no upfront needed -> starts now
         };
+        if (downPayment > 0)
+        {
+            transaction.Payments.Add(new TransactionPayment
+            {
+                Type = PaymentType.Upfront,
+                Amount = downPayment,
+                Method = "Not specified",
+                RecordedById = userId,
+                IsConfirmed = false
+            });
+        }
         db.TutoringTransactions.Add(transaction);
 
-        // one chat per transaction
-        db.Conversations.Add(new Conversation
+        // one chat per transaction: reuse the pre-accept chat if they already talked
+        var chat = await db.Conversations.FirstOrDefaultAsync(c =>
+            c.DeletedAt == null && c.TransactionId == null && c.ExpiresAt > now &&
+            ((c.StudentId == userId && c.TutorId == application.ApplicantId) ||
+             (c.StudentId == application.ApplicantId && c.TutorId == userId)));
+
+        if (chat != null)
         {
-            StudentId = userId,
-            TutorId = application.ApplicantId,
-            Transaction = transaction
-        });
+            chat.StudentId = userId;                    // the request's author is the student
+            chat.TutorId = application.ApplicantId;
+            chat.Transaction = transaction;             // now it lasts until the session ends (+7 days)
+        }
+        else
+        {
+            db.Conversations.Add(new Conversation
+            {
+                StudentId = userId,
+                TutorId = application.ApplicantId,
+                Transaction = transaction
+            });
+        }
 
         application.Status = ApplicationStatus.Accepted;
         foreach (var other in request.Applications.Where(a => a.Id != applicationId
@@ -325,7 +402,8 @@ public class TutoringRequestsController(
             return Back(requestId, "This request was already matched.", error: true);
         }
 
-        return Back(requestId, "Tutor accepted. A receipt was created.");
+        TempData["Success"] = "Tutor accepted. A receipt was created.";
+        return RedirectToAction("Details", "Transactions", new { id = transaction.Id });
     }
 
     private IActionResult Back(long requestId, string message, bool error = false)

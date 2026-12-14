@@ -30,5 +30,9 @@ public class RequestFormViewModel
     [Range(1, 5, ErrorMessage = "Struggle level must be between 1 and 5.")]
     public int StruggleLevel { get; set; } = 1;
 
+    public List<DayOfWeek> ScheduleDays { get; set; } = [];
+    public TimeSpan? ScheduleStart { get; set; }
+    public TimeSpan? ScheduleEnd { get; set; }
+
     public List<SelectListItem> Subjects { get; set; } = [];
 }

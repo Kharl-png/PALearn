@@ -11,7 +11,7 @@
     @if (SignInManager.IsSignedIn(User))
     {
         <li class="nav-item logged-in">
-            <a asp-area="" asp-controller="Home" asp-action="Index">
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="d-inline-block">
                 <img src="@Url.Content(Avatars.PathFor(currentUser?.AvatarKey))" alt="PALearn" class="navbar-logo" />
                 <span>@UserManager.GetUserName(User)</span>
             </a>

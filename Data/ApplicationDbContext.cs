@@ -19,6 +19,7 @@ namespace PALearn.Data
         public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
         public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
         public DbSet<UserBan> UserBans => Set<UserBan>();
+        public DbSet<TransactionPayment> TransactionPayments => Set<TransactionPayment>();
 
         // Store every enum as readable text ("Pending") instead of a number
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -106,6 +107,15 @@ namespace PALearn.Data
                     .OnDelete(DeleteBehavior.Restrict);
                 t.HasMany(x => x.Attachments).WithOne(a => a.Ticket).HasForeignKey(a => a.TicketId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<TransactionPayment>(p =>
+            {
+                p.HasOne(x => x.Transaction).WithMany(t => t.Payments)
+                    .HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
+                p.HasOne(x => x.RecordedBy).WithMany()
+                    .HasForeignKey(x => x.RecordedById).OnDelete(DeleteBehavior.Restrict);
+                p.HasIndex(x => x.TransactionId);
             });
         }
     }

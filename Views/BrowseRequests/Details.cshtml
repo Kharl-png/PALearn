@@ -1,5 +1,9 @@
 ﻿@model PALearn.Models.TutoringRequest
 @using PALearn.Models
+@{
+    Layout = "_AppLayout";
+    ViewData["IsBrowseReqs"] = true;
+}
 @functions {
     static string TimeAgo(DateTime utc)
     {
@@ -22,10 +26,12 @@
 @{
     ViewData["Title"] = Model.Title;
     var mine = ViewData["MyApplication"] as TutorApplication;
+    var scheduleConflicts = ViewData["ScheduleConflicts"] as List<string> ?? [];
     var author = Model.Author.UserName ?? "";
     var initial = string.IsNullOrEmpty(author) ? "?" : author[..1].ToUpper();
 }
 
+<div class="browse-request-details-page">
 <p><a asp-action="Index" class="text-dark">&larr; Back to requests</a></p>
 
 @if (TempData["Success"] != null)
@@ -35,6 +41,10 @@
 @if (TempData["Error"] != null)
 {
     <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (TempData["Warning"] != null)
+{
+    <div class="alert alert-warning">@TempData["Warning"]</div>
 }
 
 <div class="row g-4">
@@ -68,6 +78,8 @@
                     <dd class="col-sm-9 fw-semibold">₱@Model.Budget.ToString("0.##")</dd>
                     <dt class="col-sm-3 fw-normal text-muted">Duration</dt>
                     <dd class="col-sm-9 fw-semibold">@Model.DurationValue @Model.DurationUnit.ToString().ToLower()</dd>
+                    <dt class="col-sm-3 fw-normal text-muted">Schedule</dt>
+                    <dd class="col-sm-9 fw-semibold">@(Model.ScheduleDaysMask == 0 ? "Flexible / to be agreed" : PALearn.Infrastructures.ScheduleConflicts.Format(Model.ScheduleDaysMask, Model.ScheduleStart, Model.ScheduleEnd))</dd>
                     <dt class="col-sm-3 fw-normal text-muted">Modality</dt>
                     <dd class="col-sm-9 fw-semibold">@(Model.Modality == Modality.Physical ? "Face to face" : "Online")</dd>
                     <dt class="col-sm-3 fw-normal text-muted">Location</dt>
@@ -109,6 +121,13 @@
             <h2 class="h5 fw-bold mb-3">Apply to tutor this student</h2>
             <div class="card border-dark">
                 <div class="card-body p-4">
+                    @if (scheduleConflicts.Count > 0)
+                    {
+                        <div class="alert alert-warning" role="alert">
+                            <strong>Schedule conflict:</strong> this request overlaps with your ongoing session(s):
+                            @string.Join(", ", scheduleConflicts). You can still apply, but please discuss availability with the student.
+                        </div>
+                    }
                     <form asp-action="Apply" asp-route-id="@Model.Id" method="post">
                         <label class="form-label fw-semibold small" for="message">
                             Why are you a good fit? (10 to 1000 characters)
@@ -116,7 +135,7 @@
                         <textarea id="message" name="message" rows="5" minlength="10" maxlength="1000" required
                                   class="form-control mb-3"
                                   placeholder="Tell them what you've tutored before and how you'd run the session."></textarea>
-                        <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">
+                        <button type="submit" class="orange-button">
                             Send application
                         </button>
                     </form>
@@ -157,4 +176,5 @@
             </div>
         </div>
     </div>
+</div>
 </div>

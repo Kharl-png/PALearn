@@ -1,5 +1,9 @@
 ﻿@model PALearn.Models.ViewModels.BrowseRequestsViewModel
 @using PALearn.Models
+@{
+    Layout = "_AppLayout";
+    ViewData["IsBrowseReqs"] = true;
+}
 @functions {
     static string TimeAgo(DateTime utc)
     {
@@ -25,10 +29,11 @@
                    || Model.MinBudget != null || Model.MaxBudget != null || Model.MatchMySubjects;
 }
 
+<div class="browse-requests-page">
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="fw-bold mb-0">Students who need you</h1>
     <a asp-controller="MyApplications" asp-action="Index"
-       class="btn btn-outline-dark rounded-pill px-4 fw-semibold">My applications</a>
+       class="white-button">My applications</a>
 </div>
 
 @if (TempData["Success"] != null)
@@ -47,7 +52,7 @@
         <select asp-for="SubjectId" asp-items="Model.Subjects" class="form-select">
             <option value="">All subjects</option>
         </select>
-        <button type="submit" class="btn btn-warning border-dark rounded-pill px-4 fw-semibold">Filter</button>
+        <button type="submit" class="orange-button">Filter</button>
     </div>
 
     <div class="mt-2">
@@ -122,6 +127,10 @@
                         @r.DurationValue @(r.DurationUnit == DurationUnit.Hours ? "hr" : r.DurationUnit.ToString().ToLower())
                         · @modalityText · @Difficulty(r.StruggleLevel) · @r.Applications.Count applicant@(r.Applications.Count == 1 ? "" : "s")
                     </div>
+                    @if (r.ScheduleDaysMask != 0)
+                    {
+                        <div class="small mb-3">Schedule: @PALearn.Infrastructures.ScheduleConflicts.Format(r.ScheduleDaysMask, r.ScheduleStart, r.ScheduleEnd)</div>
+                    }
 
                     <div class="d-flex justify-content-between align-items-center mt-auto">
                         <div class="d-flex align-items-center gap-2 small">
@@ -132,7 +141,7 @@
                             <span>@r.Author.UserName · @TimeAgo(r.CreatedAt)</span>
                         </div>
                         <a asp-action="Details" asp-route-id="@r.Id"
-                           class="btn btn-sm btn-warning border-dark rounded-pill px-3 fw-semibold">Open</a>
+                           class="orange-button btn-sm">Open</a>
                     </div>
                 </div>
             </div>
@@ -144,3 +153,4 @@
 {
     <p class="text-muted">No requests match your filters.</p>
 }
+</div>

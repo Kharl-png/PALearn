@@ -19,7 +19,7 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-xl navbar-toggleable-sm navbar-light border-bottom box-shadow mb-3">
             <div class="container-fluid">
                 <a class="nav-title navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
                     <img src="@Url.Content("~/assets/Logo.svg")" alt="PALearn" class="navbar-logo" />
@@ -29,7 +29,7 @@
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse d-xl-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         @if (!SignInManager.IsSignedIn(User))
                         {
@@ -46,16 +46,19 @@
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsDashboard"] is true ? "bg-blue" : "")" asp-controller="AdminSubjects" asp-action="Index">Subjects</a>
+                                <a class="nav-link text-dark @(ViewData["IsSubjects"] is true ? "bg-blue" : "")" asp-controller="AdminSubjects" asp-action="Index">Subjects</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsDashboard"] is true ? "bg-blue" : "")" asp-controller="AdminVerifications" asp-action="Index">Verifications</a>
+                                <a class="nav-link text-dark" asp-controller="AdminVerifications" asp-action="Index">Verifications</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsDashboard"] is true ? "bg-blue" : "")" asp-controller="AdminVerifications" asp-action="Tutors">Tutor applications</a>
+                                <a class="nav-link text-dark" asp-controller="AdminVerifications" asp-action="Tutors">Tutor applications</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsDashboard"] is true ? "bg-blue" : "")" asp-controller="AdminUsers" asp-action="Index">Users</a>
+                                <a class="nav-link text-dark @(ViewData["IsUsers"] is true ? "bg-blue" : "")" asp-controller="AdminUsers" asp-action="Index">Users</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(ViewData["IsAdminTickets"] is true ? "bg-blue" : "")" asp-controller="AdminTickets" asp-action="Index">Support</a>
                             </li>
                         } 
                         @if (SignInManager.IsSignedIn(User) && !User.IsInRole("Admin"))
@@ -64,13 +67,25 @@
                             <a class="nav-link text-dark @(ViewData["IsDashboard"] is true ? "bg-blue" : "")" asp-area="" asp-controller="Home" asp-action="Index">Dashboard</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsFindTutors"] is true ? "bg-blue" : "")" asp-area="" asp-controller="" asp-action="">Find Tutors</a>
+                                <a class="nav-link text-dark @(ViewData["IsFindTutors"] is true ? "bg-blue" : "")" asp-area="" asp-controller="TutorDirectory" asp-action="Index">Find Tutors</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsMyRequests"] is true ? "bg-blue" : "")" asp-controller="TutoringRequests" asp-action="Index">My Requests</a>
+                                <a class="nav-link text-dark @(ViewData["IsSessions"] is true ? "bg-blue" : "")" asp-controller="Transactions" asp-action="Index">Sessions</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark @(ViewData["IsSessions"] is true ? "bg-blue" : "")" asp-controller="" asp-action="">Sessions</a>
+                                <a class="nav-link text-dark @(ViewData["IsChats"] is true ? "bg-blue" : "")" asp-controller="Chat" asp-action="Index">Chats</a>
+                            </li>
+                            @if (User.IsInRole("Tutor")) 
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark @(ViewData["IsBrowseReqs"] is true ? "bg-blue" : "")" asp-controller="BrowseRequests" asp-action="Index">Find Requests</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark @(ViewData["IsMyApplications"] is true ? "bg-blue" : "")" asp-controller="MyApplications" asp-action="Index">My Applications</a>
+                                </li>
+                            }
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(ViewData["IsTickets"] is true ? "bg-blue" : "")" asp-controller="Tickets" asp-action="Index">Support</a>
                             </li>
                         }
                     </ul>

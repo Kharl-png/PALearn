@@ -1,0 +1,158 @@
+﻿@model IEnumerable<PALearn.Models.SupportTicket>
+@using PALearn.Models
+@using PALearn.Infrastructures
+@functions {
+    static string Name(ApplicationUser? u) =>
+        u == null ? "(deleted user)" : string.IsNullOrWhiteSpace(u.FullName) ? (u.UserName ?? "") : u.FullName;
+
+    static (string Text, string Css) StatusInfo(TicketStatus s) => s switch
+    {
+        TicketStatus.InProgress => ("In review", "text-bg-warning"),
+        TicketStatus.Resolved => ("Action taken", "text-bg-info"),
+        TicketStatus.Closed => ("Dismissed", "text-bg-secondary"),
+        _ => ("Open", "text-bg-light border text-dark")
+    };
+}
+@{
+    ViewData["Title"] = "Support inbox";
+    var filter = (string)ViewData["Filter"]!;
+    ViewData["IsAdminTickets"] = true;
+}
+
+<div class="admin-tickets-index-page">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold mb-0">Support inbox</h1>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" asp-route-filter="open"
+               class="@(filter == "open" ? "orange-button" : "white-button")">Open</a>
+            <a asp-action="Index" asp-route-filter="all"
+               class="@(filter == "all" ? "orange-button" : "white-button")">All</a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    @foreach (var t in Model)
+    {
+        var (text, css) = StatusInfo(t.Status);
+        if (t.ReportedUser == null && t.Transaction == null && t.Status == TicketStatus.Resolved)
+            text = "Resolved";
+        var decided = t.Status == TicketStatus.Resolved || t.Status == TicketStatus.Closed;
+
+        <div class="card border-dark mb-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="@Url.Content(Avatars.PathFor(t.Customer.AvatarKey))" alt="" width="44" height="44" class="rounded-circle border" />
+                        <div>
+                            <div class="fw-bold">@Name(t.Customer)</div>
+                            <div class="text-muted small">@(t.ReportedUser == null && t.Transaction == null ? "Customer support request" : "Reported by")</div>
+                        </div>
+                        @if (t.ReportedUser != null)
+                        {
+                            <span class="fs-5">&rarr;</span>
+                            <img src="@Url.Content(Avatars.PathFor(t.ReportedUser.AvatarKey))" alt="" width="44" height="44" class="rounded-circle border" />
+                            <div>
+                                <div class="fw-bold">@Name(t.ReportedUser)</div>
+                                <div class="text-muted small">Against</div>
+                            </div>
+                        }
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small text-muted">@t.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</span>
+                        <span class="badge rounded-pill @css">● @text</span>
+                    </div>
+                </div>
+
+                <div class="fw-bold mt-3">@t.Title</div>
+                <p class="mb-2" style="white-space:pre-wrap">@t.Description</p>
+
+                @if (t.Attachments.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        @foreach (var a in t.Attachments)
+                        {
+                            <a asp-action="Attachment" asp-route-id="@a.Id" target="_blank">
+                                <img src="@Url.Action("Attachment", new { id = a.Id })" alt="Attachment" width="96" height="96"
+                                     class="rounded border" style="object-fit:cover" />
+                            </a>
+                        }
+                    </div>
+                }
+
+                @if (t.Transaction != null)
+                {
+                    var tr = t.Transaction;
+                    <p class="small text-muted">
+                        Linked session PAL-@tr.AcceptedAt.ToString("yyyyMMdd")-@tr.Id.ToString("X6")
+                        · @tr.Status · fee ₱@tr.Fee.ToString("0.##") · paid ₱@tr.TotalPaid.ToString("0.##")
+                        @(tr.TutorRating != null ? $"· rating {tr.TutorRating}/5" : "")
+                    </p>
+                }
+
+                @if (decided)
+                {
+                    <div class="rounded-3 p-3 bg-info-subtle small">
+                        @(t.ReportedUser == null && t.Transaction == null ? "Response:" : "Decision:") @t.AdminNote
+                        <div class="text-muted mt-1">@t.ResolvedAt?.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</div>
+                    </div>
+                }
+                else
+                {   
+                    @if (t.Status == TicketStatus.Open)
+                    {
+                        <form asp-action="Review" method="post" class="mb-2">
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <input type="hidden" name="filter" value="@filter" />
+                            <button type="submit" class="white-button btn-sm">Start review</button>
+                        </form>
+                    }
+                    <div class="border rounded-3 p-3">
+                        <form method="post">
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <input type="hidden" name="filter" value="@filter" />
+
+                            <label class="form-label fw-semibold small" for="note-@t.Id">
+                                @(t.ReportedUser == null && t.Transaction == null
+                                    ? "Response to the customer"
+                                    : "Decision note (sent to both parties if you dismiss; used as the ban reason if you ban)")
+                            </label>
+                            <input id="note-@t.Id" name="note" class="form-control mb-3" maxlength="500"
+                                   placeholder="@(t.ReportedUser == null && t.Transaction == null ? "Write your response" : "Write the decision note")" required />
+
+                            @if (t.ReportedUser == null && t.Transaction == null)
+                            {
+                                <button type="submit" asp-action="Resolve" class="white-button">Resolve</button>
+                            }
+                            else
+                            {
+                                <button type="submit" asp-action="Dismiss" class="white-button">Dismiss</button>
+                            }
+                            @if (t.ReportedUser != null)
+                            {
+                                <button type="submit" asp-action="Ban"
+                                        class="white-button"
+                                        onclick="return confirm('Ban @Name(t.ReportedUser)?');">
+                                    Ban @Name(t.ReportedUser)
+                                </button>
+                            }
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted">@(filter == "all" ? "No support tickets yet." : "No open support tickets.")</p>
+    }
+</div>

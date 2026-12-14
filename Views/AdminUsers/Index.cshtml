@@ -7,8 +7,9 @@
     var filter = (string)ViewData["Filter"]!;
     var banThreshold = (DateTimeOffset)ViewData["BanThreshold"]!;
     var pending = (HashSet<string>)ViewData["Pending"]!;
+    ViewData["IsUsers"] = true;
 }
-<div class="users">
+<div class="admin-users-page">
     <h1>Manage Users</h1>
 
     @if (TempData["Success"] != null)

@@ -37,7 +37,8 @@
 
     <div class="col-md-4">
         <label asp-for="Modality" class="form-label fw-semibold small">Modality</label>
-        <select asp-for="Modality" asp-items="Html.GetEnumSelectList<Modality>()" class="form-select"></select>
+        <select asp-for="Modality" asp-items="Html.GetEnumSelectList<Modality>()" class="form-select"
+                onchange="if (this.value === '@((int)Modality.Online)') document.getElementById('@Html.IdFor(m => m.Location)').value = '@((int)LocationType.WithinPUP)';"></select>
     </div>
 
     <div class="col-md-4">
@@ -58,5 +59,33 @@
     <div class="col-md-6">
         <label asp-for="Location" class="form-label fw-semibold small">Location</label>
         <select asp-for="Location" asp-items="Html.GetEnumSelectList<LocationType>()" class="form-select"></select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label fw-semibold small">Weekly schedule (Philippine local time)</label>
+        <div class="d-flex flex-wrap gap-3 mb-2">
+            @foreach (var day in Enum.GetValues<DayOfWeek>().OrderBy(day => ((int)day + 6) % 7))
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="ScheduleDays" value="@day"
+                           id="schedule-@day" checked="@(Model.ScheduleDays.Contains(day))" />
+                    <label class="form-check-label" for="schedule-@day">@day.ToString()[..3]</label>
+                </div>
+            }
+        </div>
+        <div class="row g-2">
+            <div class="col-sm-6">
+                <label asp-for="ScheduleStart" class="form-label small">Start</label>
+                <input asp-for="ScheduleStart" type="time" class="form-control" />
+            </div>
+            <div class="col-sm-6">
+                <label asp-for="ScheduleEnd" class="form-label small">End</label>
+                <input asp-for="ScheduleEnd" type="time" class="form-control" />
+            </div>
+        </div>
+        <div class="form-text">Leave the days and times empty if your schedule is flexible. Choose at least one day and a start and end time for a fixed schedule.</div>
+        <span asp-validation-for="ScheduleDays" class="text-danger small"></span>
+        <span asp-validation-for="ScheduleStart" class="text-danger small"></span>
+        <span asp-validation-for="ScheduleEnd" class="text-danger small"></span>
     </div>
 </div>

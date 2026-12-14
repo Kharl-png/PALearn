@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
+using PALearn.Infrastructures;
 using PALearn.Models;
 using PALearn.Models.ViewModels;
 
@@ -96,6 +97,19 @@ public class BrowseRequestsController(
             return NotFound();
 
         ViewData["MyApplication"] = myApplication;
+
+        var activeSessions = await db.TutoringTransactions
+            .Include(t => t.Request)
+            .Where(t => t.TutorId == userId && t.RequestId != id && t.Status == TransactionStatus.Ongoing)
+            .ToListAsync();
+        var scheduleConflicts = activeSessions
+            .Where(t => ScheduleConflicts.HasConflict(
+                request.ScheduleDaysMask, request.ScheduleStart, request.ScheduleEnd,
+                t.Request.ScheduleDaysMask, t.Request.ScheduleStart, t.Request.ScheduleEnd))
+            .Select(t => $"{t.Request.Title} ({ScheduleConflicts.Format(t.Request.ScheduleDaysMask, t.Request.ScheduleStart, t.Request.ScheduleEnd)})")
+            .ToList();
+        ViewData["ScheduleConflicts"] = scheduleConflicts;
+
         return View(request);
     }
 
@@ -119,6 +133,17 @@ public class BrowseRequestsController(
         if (string.IsNullOrEmpty(message) || message.Length < 10 || message.Length > 1000)
             return Fail(id, "Your message must be between 10 and 1000 characters.");
 
+        var activeSessions = await db.TutoringTransactions
+            .Include(t => t.Request)
+            .Where(t => t.TutorId == userId && t.RequestId != id && t.Status == TransactionStatus.Ongoing)
+            .ToListAsync();
+        var conflicts = activeSessions
+            .Where(t => ScheduleConflicts.HasConflict(
+                request.ScheduleDaysMask, request.ScheduleStart, request.ScheduleEnd,
+                t.Request.ScheduleDaysMask, t.Request.ScheduleStart, t.Request.ScheduleEnd))
+            .Select(t => t.Request.Title)
+            .ToList();
+
         db.TutorApplications.Add(new TutorApplication
         {
             RequestId = id,
@@ -137,6 +162,12 @@ public class BrowseRequestsController(
         }
 
         TempData["Success"] = "Your application was sent.";
+        if (conflicts.Count > 0)
+        {
+            TempData["Warning"] = $"Your application was sent, but this schedule overlaps with your ongoing session(s): {string.Join(", ", conflicts)}.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         return RedirectToAction("Index", "MyApplications");
     }
 

@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Overview";
 }
+@{
+    Layout = "_AppLayout";
+}
 
 <div class="admin-dash">
     <h1 class="mb-4">Keeping PALearn safe</h1>
@@ -45,8 +48,8 @@
                         <span class="display-6 fw-bold">@Model.OpenComplaints</span>
                         <span class="badge rounded-pill text-bg-light border text-warning">Open</span>
                     </div>
-                    <h2 class="h5 fw-bold mt-2">Complaints</h2>
-                    <p class="text-muted mb-0">Reports from students and tutors.</p>
+                    <h2 class="h5 fw-bold mt-2">Support tickets</h2>
+                    <p class="text-muted mb-0">Customer requests and reports from students and tutors.</p>
                 </div>
             </a>
         </div>
@@ -84,5 +87,10 @@
         </div>
     </div>
 
-    <a asp-controller="AdminUsers" asp-action="Index" class="btn btn-outline-dark rounded-pill px-4">Manage users &rarr;</a>
+    <div class="d-flex justify-content-between">
+        <a asp-controller="AdminUsers" asp-action="Index" class="white-button">Manage users &rarr;</a>        
+        <form asp-controller="Account" asp-action="Logout" method="post" class="form-inline">
+            <button type="submit" class="btn btn-link fw-semibold text-decoration-none" style="color: red;">Logout</button>
+        </form>
+    </div>
 </div>

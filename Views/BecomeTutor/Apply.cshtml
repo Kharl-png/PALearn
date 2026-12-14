@@ -7,6 +7,9 @@
     var rejected = ViewData["Rejected"] as VerificationRequest;
     ViewData["HideFooter"] = true;
 }
+@{
+    Layout = "_AppLayout";
+}
 
 <div class="tutor-verification-page">
     <div style="max-width:900px">
@@ -52,7 +55,7 @@
                             {
                                 <input type="checkbox" class="btn-check" id="subj-@s.Id" name="SelectedSubjectIds"
                                        value="@s.Id" checked="@Model.SelectedSubjectIds.Contains(s.Id)" autocomplete="off" />
-                                <label class="btn btn-outline-secondary rounded-pill text-dark" for="subj-@s.Id">@s.Name</label>
+                                <label class="white-button" for="subj-@s.Id">@s.Name</label>
                             }
                         </div>
                         <span asp-validation-for="SelectedSubjectIds" class="text-danger small"></span>

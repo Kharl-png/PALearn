@@ -4,6 +4,7 @@ public class DashboardViewModel
 {
     public string Greeting { get; set; } = "Hello";
     public string UserName { get; set; } = "";
+    public string FullName { get; set; } = "";
     public string Avatar { get; set; } = "";   // S3 key
     public string ClassLine { get; set; } = "";   // e.g. "BSCS 1-2"
     public bool IsTutor { get; set; }

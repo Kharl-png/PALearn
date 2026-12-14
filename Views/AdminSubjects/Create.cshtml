@@ -1,6 +1,7 @@
 ﻿@model PALearn.Models.Subject
 @{
     ViewData["Title"] = "Add Subject";
+    ViewData["IsSubjects"] = true;
 }
 
 <div class="subjects-page-create">
@@ -26,7 +27,7 @@
             <span asp-validation-for="Category" class="text-danger"></span>
         </div>
 
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="submit" class="orange-button">Save</button>
         <a asp-action="Index" class="btn btn-link">Cancel</a>
     </form>
 

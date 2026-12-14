@@ -119,25 +119,31 @@ html {
     padding: 12px 24px !important;
     background-color: var(--primary-color);
     border: solid black 3px;
-    border-radius: 1.75rem;
+    border-radius: 100rem;
     font-weight: 600;
     color: black;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .orange-stroke-button {
     padding: 12px 24px !important;
     border: solid var(--primary-color) 3px;
-    border-radius: 1.75rem;
+    border-radius: 100rem;
     font-weight: 600;
     color: var(--dark-orange);
     background: none;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 .white-button {
     padding: 12px 24px !important;
     background-color: #fff;
     border: solid black 3px;
-    border-radius: 1.75rem;
+    border-radius: 100rem;
     font-weight: 600;
     color: black;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .bg-blue {
@@ -161,15 +167,13 @@ html {
 }
 
 .container-fluid, .footer .container {
-    padding-left: 7.5vw;
-    padding-right: 7.5vw;
+    padding-left: 7vw;
+    padding-right: 7vw;
     font-size: 1rem;
-    gap: 10px;
 }
 
 .navbar-nav {
     align-items: center;
-    gap: 10px;
 }
 
 .nav-title {
@@ -194,6 +198,7 @@ html {
     border-radius: 100rem;
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
     color: black;
 }
 .login-partial-nav .logged-in img {
@@ -229,7 +234,7 @@ footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12vh 7.5vw;
+    padding: 12vh 7vw;
 }
 
 .index .section1 h1 {
@@ -297,7 +302,7 @@ footer {
 
 /* Section 2 */
 .index .section2 {
-    padding: 7.5vh 7.5vw;
+    padding: 7.5vh 7vw;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -338,7 +343,7 @@ footer {
 
 /* Section 3 */
 .index .section3 {
-    padding: 0 7.5vw 7.5vh;
+    padding: 0 7vw 7.5vh;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -357,7 +362,6 @@ footer {
     flex-direction: column;
     width: 25vw;
     min-width: 300px;
-    max-height: 21rem;
     border-radius: 25px;
     border: solid var(--off-white-stroke) 2px;
     padding: 15px;
@@ -375,7 +379,7 @@ footer {
 
 /* Section 4 */
 .index .section4 {
-    padding: 0 7.5vw 7.5vh;
+    padding: 0 7vw 7.5vh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -406,9 +410,9 @@ footer {
     gap: 10px;
 }
 
-    .index .section4 .right-cell img {
-        width: 90%;
-    }
+.index .section4 .right-cell img {
+    width: 90%;
+}
 
 .index .section4 .left-cell p {
     margin: 0;
@@ -422,7 +426,7 @@ footer {
 
 /* Section 5 */
 .index .section5 {
-    padding: 0 7.5vw 7.5vh;
+    padding: 0 7vw 7.5vh;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -445,7 +449,6 @@ footer {
     flex-direction: column;
     width: 14vw;
     min-width: 130px;
-    max-height: 21rem;
     gap: 10px;
 }
 
@@ -462,7 +465,7 @@ footer {
 
 /* Section 6 */
 .index .section6 {
-    padding: 0 7.5vw 20vh;
+    padding: 0 7vw 20vh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -668,23 +671,22 @@ footer {
 
 /* ---------- SUBJECTS PAGE ---------- */
 .subjects-page, .subjects-page-edit, .subjects-page-create {
-    padding: 12vh 7.5vw;
+    padding: 12vh 7vw;
 }
 
 /* ---------- VERIFICATION PAGE ---------- */
-/* List */
-.list {
-    padding: 12vh 7.5vw;
+.admin-verifications-page {
+    padding: 12vh 7vw;
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
 
-.list .nav {
+.admin-verifications-page .nav {
     gap: 10px;
 }
 
-.list .reject-group {
+.admin-verifications-page .reject-group {
     display: flex;
     width: 100%;
     border-radius: 1.75rem;
@@ -692,28 +694,28 @@ footer {
     overflow: hidden;
 }
 
-.list .reject-group .orange-stroke-button {
+.admin-verifications-page .reject-group .orange-stroke-button {
     border-radius: 0 1.75rem 1.75rem 0;
 }
-.list .reject-group input {
+.admin-verifications-page .reject-group input {
     border-radius: 1.75rem 0 0 1.75rem !important;
 }
 
 /* ---------- USERS PAGE ---------- */
-.users {
-    padding: 12vh 7.5vw;
+.admin-users-page {
+    padding: 12vh 7vw;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-.user-details {
-    padding: 12vh 7.5vw;
+.admin-user-details-page {
+    padding: 12vh 7vw;
 }
 
 /* ---------- STUDENT DASHBOARD ---------- */
 .student-dashboard {
-    padding: 6rem 7.5vw 1rem;
+    padding: 6rem 7vw 1rem;
 }
 
 /* ---------- REQUEST ---------- */
@@ -736,10 +738,10 @@ footer {
     justify-content: center;
 }
 
-.tutor-verification-page .btn-check:checked + .btn-outline-secondary,
-.tutor-verification-page .btn-check:active + .btn-outline-secondary,
-.tutor-verification-page .btn-check:checked + .btn-outline-secondary:hover,
-.tutor-verification-page .btn-check:active + .btn-outline-secondary:hover {
+.tutor-verification-page .btn-check:checked + .white-button,
+.tutor-verification-page .btn-check:active + .white-button,
+.tutor-verification-page .btn-check:checked + .white-button:hover,
+.tutor-verification-page .btn-check:active + .white-button:hover {
     background-color: var(--secondary-color);
     border-color: var(--secondary-color);
     color: #212529;
@@ -747,5 +749,135 @@ footer {
 
 /* ---------- ADMIN DASHBOARD ---------- */
 .admin-dash {
-    padding: 6rem 7.5vw 1rem;
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- CHAT LIST PAGE ---------- */
+.chat-list-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- CHAT OPEN PAGE ---------- */
+.chat-open-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- PROFILE PAGE ---------- */
+.profile-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- PROFILE EDIT PAGE ---------- */
+.profile-edit-page {
+    padding: 6rem 7vw 1rem;
+}
+
+.profile-edit-page .avatar-choice {
+    padding: 0.25rem !important;
+    border-radius: 50%;
+}
+
+.profile-edit-page .avatar-choice:not(.border-dark) {
+    border-color: transparent;
+}
+
+.profile-edit-page .btn-check:checked + .white-button {
+    background-color: var(--secondary-color);
+}
+
+/* ---------- BROWSE REQUESTS PAGE ---------- */
+.browse-requests-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- BROWSE REQUEST DETAILS PAGE ---------- */
+.browse-request-details-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- MY APPLICATIONS PAGE ---------- */
+.my-applications-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TRANSACTIONS PAGE ---------- */
+.transactions-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TRANSACTION DETAILS PAGE ---------- */
+.transaction-details-page {
+    padding: 6rem 7vw 1rem;
+}
+
+.transaction-details-page .btn-check:checked + .white-button {
+    background-color: var(--secondary-color);
+}
+
+.transaction-details-page .btn-check:checked + .rating-choice {
+    background-color: var(--primary-color);
+}
+
+/* ---------- REQUEST DETAILS PAGE ---------- */
+.request-details-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- REQUEST EDIT PAGE ---------- */
+.request-edit-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TUTOR DIRECTORY PAGE ---------- */
+.tutor-directory-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- REGISTER CONFIRMATION PAGE ---------- */
+.register-confirmation-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- HOME PRIVACY PAGE ---------- */
+.home-privacy-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- LEGAL PRIVACY PAGE ---------- */
+.legal-privacy-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- LEGAL TERMS PAGE ---------- */
+.legal-terms-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- ERROR PAGE ---------- */
+.error-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- ADMIN TICKETS PAGE ---------- */
+.admin-tickets-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- ADMIN TICKETS INDEX PAGE ---------- */
+.admin-tickets-index-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TICKET HISTORY PAGE ---------- */
+.ticket-history-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TICKET CREATE PAGE ---------- */
+.ticket-create-page {
+    padding: 6rem 7vw 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
 }

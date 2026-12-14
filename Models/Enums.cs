@@ -9,3 +9,5 @@ public enum TransactionStatus { Ongoing, Incomplete, Completed }
 public enum VerificationType { BasicCredential, TutorCredential }
 public enum VerificationStatus { Pending, Approved, Rejected }
 public enum TicketStatus { Open, InProgress, Resolved, Closed }
+public enum PaymentType { Upfront, Balance }
+public enum CloseOutcome { Completed, Incomplete }

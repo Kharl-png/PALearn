@@ -1,7 +1,9 @@
-﻿<h1>Almost done</h1>
-<p>We sent a confirmation link to your PUP webmail. Click it, then log in.</p>
+﻿<div class="register-confirmation-page">
+    <h1>Almost done</h1>
+    <p>We sent a confirmation link to your PUP webmail. Click it, then log in.</p>
 
-@if (TempData["DevConfirmLink"] is string link)
-{
-    <p><strong>Development only:</strong> <a href="@link">Confirm my email</a></p>
-}
+    @if (TempData["DevConfirmLink"] is string link)
+    {
+        <p><strong>Development only:</strong> <a href="@link">Confirm my email</a></p>
+    }
+</div>
