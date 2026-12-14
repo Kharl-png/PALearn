@@ -1,20 +1,9 @@
-﻿@model IEnumerable<PALearn.Models.TutoringRequest>
+﻿@model PALearn.Models.ViewModels.RequestListViewModel
 @using PALearn.Models
+@using PALearn.Infrastructures
 @{
     Layout = "_AppLayout";
-}
-@functions {
-    static string TimeAgo(DateTime utc)
-    {
-        var span = DateTime.UtcNow - utc;
-        if (span.TotalMinutes < 1) return "just now";
-        if (span.TotalHours < 1) return $"{(int)span.TotalMinutes}m ago";
-        if (span.TotalDays < 1) return $"{(int)span.TotalHours}h ago";
-        return $"{(int)span.TotalDays}d ago";
-    }
-}
-@{
-    var showArchived = (bool)ViewData["ShowArchived"]!;
+    var showArchived = Model.ShowArchived;
     ViewData["Title"] = showArchived ? "Archive" : "My Requests";
     ViewData["HideFooter"] = true;
     ViewData["IsMyRequests"] = true;
@@ -42,7 +31,7 @@
         <div class="alert alert-danger">@TempData["Error"]</div>
     }
 
-    @if (Model.Any())
+    @if (Model.Requests.Any())
     {
         <div class="card mb-3">
             <table class="table align-middle mb-0">
@@ -60,7 +49,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var r in Model)
+                    @foreach (var r in Model.Requests)
                     {
                         <tr>
                             <td class="ps-3">
@@ -72,13 +61,13 @@
                                 {
                                     <a asp-action="Details" asp-route-id="@r.Id" class="fw-bold text-dark text-decoration-none">@r.Title</a>
                                 }
-                                <div class="text-muted small">Posted @TimeAgo(r.CreatedAt)</div>
+                                <div class="text-muted small">Posted @DisplayFormat.TimeAgo(r.CreatedAt)</div>
                             </td>
-                            <td>@string.Join(", ", r.Subjects.Select(s => s.Subject.Name))</td>
+                            <td>@r.SubjectNames</td>
                             <td>₱@r.Budget.ToString("0.##")</td>
                             <td>
-                                @r.Applications.Count
-                                @if (!showArchived && r.Applications.Any(a => a.Status == ApplicationStatus.Pending))
+                                @r.ApplicantCount
+                                @if (!showArchived && r.HasPendingApplications)
                                 {
                                     <span class="badge rounded-pill text-bg-warning ms-1">New</span>
                                 }
@@ -102,11 +91,11 @@
                                 <td class="text-end pe-3">
                                     <div class="d-inline-flex gap-2">
                                         <a asp-action="Details" asp-route-id="@r.Id" class="orange-button btn-sm">Open</a>
-                                        @if (r.Status == RequestStatus.Open)
+                                        @if (r.CanEdit)
                                         {
                                             <a asp-action="Edit" asp-route-id="@r.Id" class="white-button btn-sm">Edit</a>
                                         }
-                                        @if (r.Status != RequestStatus.Matched)
+                                        @if (r.CanDelete)
                                         {
                                             <form asp-action="Delete" asp-route-id="@r.Id" method="post"
                                                   onsubmit="return confirm('Delete this request? It will be moved to the archive.');">
@@ -134,7 +123,7 @@
     else
     {
         <div class="text-center p-5 rounded-4 mb-3" style="border:2px dashed #cfc9b8">
-            <img src="@Url.Content("~/assets/requests/NoRequests.webp")" style="height: 120px" />
+            <img src="~/assets/requests/NoRequests.webp" style="height: 120px" alt="" />
             <h2 class="h5 fw-bold">Empty state (no requests yet)</h2>
             <p class="text-muted">Tell tutors what you're stuck on, when you're free, and how much you can spend.</p>
             <a asp-action="Create" class="orange-button">Post your first request</a>

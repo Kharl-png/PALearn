@@ -1,37 +1,23 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using PALearn.Data;
-using PALearn.Infrastructures;
 using PALearn.Models;
 using PALearn.Models.ViewModels;
+using PALearn.Services;
 
 namespace PALearn.Controllers;
 
 [Authorize(Roles = Roles.Student)]   // tutors keep the Student role, so they can post too
 public class TutoringRequestsController(
-    ApplicationDbContext db,
+    ITutoringRequestService requestService,
+    ITutorApplicantService applicantService,
     UserManager<ApplicationUser> userManager) : Controller
 {
-    // MY REQUESTS
-    public async Task<IActionResult> Index(bool showArchived = false)
-    {
-        var userId = userManager.GetUserId(User);
+    private string UserId => userManager.GetUserId(User)!;
 
-        var requests = await db.TutoringRequests
-            .Include(r => r.Subjects).ThenInclude(s => s.Subject)
-            .Include(r => r.Applications)
-            .Where(r => r.AuthorId == userId && r.IsArchived == showArchived)
-            .OrderByDescending(r => r.CreatedAt)
-            .ToListAsync();
+    public async Task<IActionResult> Index(bool showArchived = false) =>
+        View(await requestService.GetListAsync(UserId, showArchived));
 
-        ViewData["ShowArchived"] = showArchived;
-        return View(requests);
-    }
-
-    // CREATE
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -43,372 +29,123 @@ public class TutoringRequestsController(
             return RedirectToAction(nameof(Index));
         }
 
-        var vm = new RequestFormViewModel();
-        await LoadSubjectsAsync(vm, null);
-        return View(vm);
+        var form = new RequestFormViewModel();
+        await requestService.LoadSubjectsAsync(form, null);
+        return View(form);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(RequestFormViewModel vm)
+    public async Task<IActionResult> Create(RequestFormViewModel form)
     {
         var user = await userManager.GetUserAsync(User);
         if (user == null) return Challenge();
         if (!user.IsVerified) return Forbid();
 
-        await ValidateSubjectAsync(vm, null);
-        ValidateSchedule(vm);
+        await ValidateSubjectAsync(form, null);
         if (!ModelState.IsValid)
         {
-            await LoadSubjectsAsync(vm, null);
-            return View(vm);
+            await requestService.LoadSubjectsAsync(form, null);
+            return View(form);
         }
 
-        var request = new TutoringRequest
-        {
-            AuthorId = user.Id,
-            Title = vm.Title.Trim(),
-            Description = vm.Description?.Trim(),
-            DurationValue = vm.DurationValue,
-            DurationUnit = vm.DurationUnit,
-            Location = vm.Location,
-            Modality = vm.Modality,
-            Budget = vm.Budget,
-            StruggleLevel = vm.StruggleLevel,
-            ScheduleDaysMask = ScheduleConflicts.ToMask(vm.ScheduleDays),
-            ScheduleStart = vm.ScheduleStart,
-            ScheduleEnd = vm.ScheduleEnd
-            // Status = Open, IsArchived = false, CreatedAt = now (model defaults)
-        };
-        request.Subjects.Add(new RequestSubject { SubjectId = vm.SubjectId! });
-
-        db.TutoringRequests.Add(request);
-        await db.SaveChangesAsync();
-
+        await requestService.CreateAsync(form, user.Id);
         TempData["Success"] = "Your request was posted.";
         return RedirectToAction(nameof(Index));
     }
 
-    // EDIT (only while Open)
     [HttpGet]
     public async Task<IActionResult> Edit(long id)
     {
-        var request = await GetOwnRequestAsync(id);
-        if (request == null) return NotFound();
+        var (result, form) = await requestService.GetEditFormAsync(id, UserId);
+        if (!result.Succeeded) return BackToList(result);
 
-        if (request.Status != RequestStatus.Open)
-        {
-            TempData["Error"] = "Only open requests can be edited.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        var currentSubject = request.Subjects.FirstOrDefault()?.SubjectId;
-        var vm = new RequestFormViewModel
-        {
-            Id = request.Id,
-            SubjectId = currentSubject,
-            Title = request.Title,
-            Description = request.Description,
-            DurationValue = request.DurationValue,
-            DurationUnit = request.DurationUnit,
-            Location = request.Location,
-            Modality = request.Modality,
-            Budget = request.Budget,
-            StruggleLevel = request.StruggleLevel,
-            ScheduleDays = ScheduleConflicts.GetDays(request.ScheduleDaysMask).ToList(),
-            ScheduleStart = request.ScheduleStart,
-            ScheduleEnd = request.ScheduleEnd
-        };
-        await LoadSubjectsAsync(vm, currentSubject);
-        return View(vm);
+        await requestService.LoadSubjectsAsync(form!, form!.SubjectId);
+        return View(form);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(long id, RequestFormViewModel vm)
+    public async Task<IActionResult> Edit(long id, RequestFormViewModel form)
     {
-        var request = await GetOwnRequestAsync(id);
-        if (request == null) return NotFound();
+        var (result, current) = await requestService.GetEditFormAsync(id, UserId);
+        if (!result.Succeeded) return BackToList(result);
 
-        if (request.Status != RequestStatus.Open)
-        {
-            TempData["Error"] = "Only open requests can be edited.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        var currentSubject = request.Subjects.FirstOrDefault()?.SubjectId;
-        await ValidateSubjectAsync(vm, currentSubject);
-        ValidateSchedule(vm);
+        await ValidateSubjectAsync(form, current!.SubjectId);
         if (!ModelState.IsValid)
         {
-            vm.Id = id;
-            await LoadSubjectsAsync(vm, currentSubject);
-            return View(vm);
+            form.Id = id;
+            await requestService.LoadSubjectsAsync(form, current.SubjectId);
+            return View(form);
         }
 
-        request.Title = vm.Title.Trim();
-        request.Description = vm.Description?.Trim();
-        request.DurationValue = vm.DurationValue;
-        request.DurationUnit = vm.DurationUnit;
-        request.Location = vm.Location;
-        request.Modality = vm.Modality;
-        request.Budget = vm.Budget;
-        request.StruggleLevel = vm.StruggleLevel;
-        request.ScheduleDaysMask = ScheduleConflicts.ToMask(vm.ScheduleDays);
-        request.ScheduleStart = vm.ScheduleStart;
-        request.ScheduleEnd = vm.ScheduleEnd;
-
-        // Swap the subject only if it changed (RequestSubject's key includes the subject)
-        if (currentSubject != vm.SubjectId)
-        {
-            foreach (var old in request.Subjects.ToList())
-                db.RequestSubjects.Remove(old);
-            db.RequestSubjects.Add(new RequestSubject { RequestId = request.Id, SubjectId = vm.SubjectId! });
-        }
-
-        await db.SaveChangesAsync();
+        var update = await requestService.UpdateAsync(id, form, UserId);
+        if (!update.Succeeded) return BackToList(update);
 
         TempData["Success"] = "Your request was updated.";
         return RedirectToAction(nameof(Index));
     }
 
-    // DELETE (soft delete: cancels the request and moves it to the archive)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(long id)
     {
-        var userId = userManager.GetUserId(User);
-        var request = await db.TutoringRequests
-            .Include(r => r.Applications)
-            .FirstOrDefaultAsync(r => r.Id == id && r.AuthorId == userId);
-        if (request == null) return NotFound();
-
-        if (request.Status == RequestStatus.Matched)
-        {
-            TempData["Error"] = "A matched request can't be deleted.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        request.Status = RequestStatus.Cancelled;
-        request.IsArchived = true;
-
-        foreach (var app in request.Applications.Where(a => a.Status == ApplicationStatus.Pending))
-            app.Status = ApplicationStatus.Denied;
-
-        await db.SaveChangesAsync();
+        var result = await requestService.DeleteAsync(id, UserId);
+        if (!result.Succeeded) return BackToList(result);
 
         TempData["Success"] = "Your request was deleted and moved to the archive.";
         return RedirectToAction(nameof(Index));
     }
 
-    // ---------- helpers ----------
-
-    // Always filters by the logged-in user, so nobody can touch someone else's request by changing the id in the URL
-    private async Task<TutoringRequest?> GetOwnRequestAsync(long id)
-    {
-        var userId = userManager.GetUserId(User);
-        return await db.TutoringRequests
-            .Include(r => r.Subjects)
-            .FirstOrDefaultAsync(r => r.Id == id && r.AuthorId == userId);
-    }
-
-    // Active subjects only, plus the request's current subject even if it was hidden since
-    private async Task LoadSubjectsAsync(RequestFormViewModel vm, string? currentSubjectId)
-    {
-        vm.Subjects = await db.Subjects
-            .Where(s => s.IsActive || s.Id == currentSubjectId)
-            .OrderBy(s => s.Category).ThenBy(s => s.Name)
-            .Select(s => new SelectListItem($"{s.Name} ({s.Id})", s.Id))
-            .ToListAsync();
-    }
-
-    private async Task ValidateSubjectAsync(RequestFormViewModel vm, string? currentSubjectId)
-    {
-        if (string.IsNullOrEmpty(vm.SubjectId)) return;   // [Required] already reports this
-
-        var ok = await db.Subjects.AnyAsync(s =>
-            s.Id == vm.SubjectId && (s.IsActive || s.Id == currentSubjectId));
-        if (!ok)
-            ModelState.AddModelError(nameof(vm.SubjectId), "Please choose a valid subject.");
-
-
-    }
-
-    private void ValidateSchedule(RequestFormViewModel vm)
-    {
-        vm.ScheduleDays ??= [];
-        if (vm.ScheduleDays.Any(day => !Enum.IsDefined(day)))
-            ModelState.AddModelError(nameof(vm.ScheduleDays), "Choose valid days of the week.");
-
-        var hasTimes = vm.ScheduleStart.HasValue || vm.ScheduleEnd.HasValue;
-        if (vm.ScheduleDays.Count == 0 && hasTimes)
-        {
-            ModelState.AddModelError(nameof(vm.ScheduleDays), "Choose at least one day for a fixed schedule.");
-            return;
-        }
-
-        var dayLength = TimeSpan.FromDays(1);
-        var invalidTime = (vm.ScheduleStart.HasValue && (vm.ScheduleStart.Value < TimeSpan.Zero || vm.ScheduleStart.Value >= dayLength))
-            || (vm.ScheduleEnd.HasValue && (vm.ScheduleEnd.Value < TimeSpan.Zero || vm.ScheduleEnd.Value >= dayLength));
-        if (vm.ScheduleDays.Count > 0 &&
-            (!vm.ScheduleStart.HasValue || !vm.ScheduleEnd.HasValue || invalidTime || vm.ScheduleStart >= vm.ScheduleEnd))
-            ModelState.AddModelError(nameof(vm.ScheduleStart), "Choose a valid start and end time for the selected days.");
-    }
-
-    // REQUEST PAGE + APPLICANTS
     public async Task<IActionResult> Details(long id)
     {
-        var userId = userManager.GetUserId(User);
-
-        var request = await db.TutoringRequests
-            .Include(r => r.Subjects).ThenInclude(s => s.Subject)
-            .Include(r => r.Applications.OrderBy(a => a.CreatedAt))
-                .ThenInclude(a => a.Applicant)
-            .FirstOrDefaultAsync(r => r.Id == id && r.AuthorId == userId);
-
-        if (request == null) return NotFound();   // not yours, or doesn't exist
-
-        var applicantIds = request.Applications.Select(a => a.ApplicantId).Distinct().ToList();
-        var activeSessions = await db.TutoringTransactions
-            .Include(t => t.Request)
-            .Where(t => applicantIds.Contains(t.TutorId)
-                && t.RequestId != id && t.Status == TransactionStatus.Ongoing)
-            .ToListAsync();
-        var scheduleConflicts = request.Applications
-            .Where(application => activeSessions.Any(t => t.TutorId == application.ApplicantId
-                && ScheduleConflicts.HasConflict(
-                    request.ScheduleDaysMask, request.ScheduleStart, request.ScheduleEnd,
-                    t.Request.ScheduleDaysMask, t.Request.ScheduleStart, t.Request.ScheduleEnd)))
-            .Select(application => application.ApplicantId)
-            .ToHashSet();
-
-        ViewData["ScheduleConflicts"] = scheduleConflicts;
-        return View(request);
+        var details = await applicantService.GetDetailsAsync(id, UserId);
+        return details == null ? NotFound() : View(details);
     }
 
-    // DECLINE one applicant
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeclineApplicant(long requestId, long applicationId)
     {
-        var userId = userManager.GetUserId(User);
+        var result = await applicantService.DeclineAsync(requestId, applicationId, UserId);
+        if (result.IsNotFound) return NotFound();
 
-        var application = await db.TutorApplications
-            .Include(a => a.Request)
-            .FirstOrDefaultAsync(a => a.Id == applicationId
-                                   && a.RequestId == requestId
-                                   && a.Request.AuthorId == userId);
-        if (application == null) return NotFound();
-
-        if (application.Request.Status != RequestStatus.Open
-            || application.Status != ApplicationStatus.Pending)
-        {
-            TempData["Error"] = "This application can no longer be declined.";
-            return RedirectToAction(nameof(Details), new { id = requestId });
-        }
-
-        application.Status = ApplicationStatus.Denied;
-        await db.SaveChangesAsync();
-
-        TempData["Success"] = "Applicant declined.";
+        if (result.Succeeded) TempData["Success"] = "Applicant declined.";
+        else TempData["Error"] = result.Error;
         return RedirectToAction(nameof(Details), new { id = requestId });
     }
 
-    // ACCEPT one applicant (creates the transaction)
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AcceptApplicant(
-        long requestId, long applicationId, decimal fee, decimal downPayment)
+        [Bind(Prefix = "AcceptForm")] AcceptApplicantViewModel form)
     {
-        var userId = userManager.GetUserId(User)!;
-
-        var request = await db.TutoringRequests
-            .Include(r => r.Applications)
-            .FirstOrDefaultAsync(r => r.Id == requestId && r.AuthorId == userId);
-        if (request == null) return NotFound();
-
-        var application = request.Applications.FirstOrDefault(a => a.Id == applicationId);
-        if (application == null) return NotFound();
-
-        if (request.Status != RequestStatus.Open || request.IsArchived
-            || application.Status != ApplicationStatus.Pending)
-            return Back(requestId, "This applicant can no longer be accepted.", error: true);
-
-        fee = Math.Round(fee, 2);
-        downPayment = Math.Round(downPayment, 2);
-
-        if (fee <= 0 || fee > 999999.99m)
-            return Back(requestId, "The agreed fee must be greater than 0.", error: true);
-        if (downPayment < 0 || downPayment > fee)
-            return Back(requestId, "The upfront payment must be between 0 and the agreed fee.", error: true);
-
-        var now = DateTime.UtcNow;
-        var transaction = new TutoringTransaction
+        if (!ModelState.IsValid)
         {
-            RequestId = request.Id,
-            StudentId = userId,
-            TutorId = application.ApplicantId,
-            Fee = fee,
-            DownPayment = downPayment,
-            TotalPaid = 0,                                   // only confirmed payments count
-            Status = TransactionStatus.Ongoing,
-            AcceptedAt = now,
-            StartedAt = downPayment == 0 ? now : null        // no upfront needed -> starts now
-        };
-        if (downPayment > 0)
-        {
-            transaction.Payments.Add(new TransactionPayment
-            {
-                Type = PaymentType.Upfront,
-                Amount = downPayment,
-                Method = "Not specified",
-                RecordedById = userId,
-                IsConfirmed = false
-            });
-        }
-        db.TutoringTransactions.Add(transaction);
-
-        // one chat per transaction: reuse the pre-accept chat if they already talked
-        var chat = await db.Conversations.FirstOrDefaultAsync(c =>
-            c.DeletedAt == null && c.TransactionId == null && c.ExpiresAt > now &&
-            ((c.StudentId == userId && c.TutorId == application.ApplicantId) ||
-             (c.StudentId == application.ApplicantId && c.TutorId == userId)));
-
-        if (chat != null)
-        {
-            chat.StudentId = userId;                    // the request's author is the student
-            chat.TutorId = application.ApplicantId;
-            chat.Transaction = transaction;             // now it lasts until the session ends (+7 days)
-        }
-        else
-        {
-            db.Conversations.Add(new Conversation
-            {
-                StudentId = userId,
-                TutorId = application.ApplicantId,
-                Transaction = transaction
-            });
+            TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            return RedirectToAction(nameof(Details), new { id = form.RequestId });
         }
 
-        application.Status = ApplicationStatus.Accepted;
-        foreach (var other in request.Applications.Where(a => a.Id != applicationId
-                                                           && a.Status == ApplicationStatus.Pending))
-            other.Status = ApplicationStatus.Denied;
-
-        request.Status = RequestStatus.Matched;
-
-        try
+        var result = await applicantService.AcceptAsync(form, UserId);
+        if (result.IsNotFound) return NotFound();
+        if (!result.Succeeded)
         {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            // e.g. two clicks at once hit the "one transaction per request" unique index
-            return Back(requestId, "This request was already matched.", error: true);
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(Details), new { id = form.RequestId });
         }
 
         TempData["Success"] = "Tutor accepted. A receipt was created.";
-        return RedirectToAction("Details", "Transactions", new { id = transaction.Id });
+        return RedirectToAction("Details", "Transactions", new { id = result.Id });
     }
 
-    private IActionResult Back(long requestId, string message, bool error = false)
+    private async Task ValidateSubjectAsync(RequestFormViewModel form, string? currentSubjectId)
     {
-        TempData[error ? "Error" : "Success"] = message;
-        return RedirectToAction(nameof(Details), new { id = requestId });
+        if (string.IsNullOrEmpty(form.SubjectId)) return;   // [Required] already reports this
+
+        if (!await requestService.IsSubjectAllowedAsync(form.SubjectId, currentSubjectId))
+            ModelState.AddModelError(nameof(form.SubjectId), "Please choose a valid subject.");
+    }
+
+    private IActionResult BackToList(ServiceResult result)
+    {
+        if (result.IsNotFound) return NotFound();
+
+        TempData["Error"] = result.Error;
+        return RedirectToAction(nameof(Index));
     }
 }
