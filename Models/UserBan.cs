@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using PALearn.Infrastructures;
 
 namespace PALearn.Models;
 
@@ -10,7 +11,7 @@ public class UserBan
     public string UserId { get; set; } = string.Empty;
     public ApplicationUser User { get; set; } = null!;
 
-    [Required(ErrorMessage = "Please give a reason."), StringLength(500)]
+    [Required(ErrorMessage = "Please give a reason."), StringLength(BanPolicy.MaxReasonLength)]
     public string Reason { get; set; } = string.Empty;
 
     public DateTime BannedAt { get; set; } = DateTime.UtcNow;

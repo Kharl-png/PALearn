@@ -138,7 +138,7 @@
                 <input type="hidden" name="search" value="@Model.Search" />
                 <input type="hidden" name="filter" value="@Model.Filter" />
                 <label class="form-label" for="reason">Reason</label>
-                <textarea id="reason" name="reason" class="form-control" rows="3" maxlength="500" required></textarea>
+                <textarea id="reason" name="reason" class="form-control" rows="3" maxlength="@BanPolicy.MaxReasonLength" required></textarea>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>

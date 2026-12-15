@@ -43,7 +43,7 @@
         <tbody>
             @foreach (var u in Model)
             {
-                var isBanned = u.LockoutEnd != null && u.LockoutEnd > banThreshold;
+                var isBanned = BanPolicy.IsPermanentlyBanned(u.LockoutEnd, banThreshold);
                 var isTempLocked = !isBanned && u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow;
                 var role = roles.TryGetValue(u.Id, out var r) ? r : "-";
                 <tr>

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
+using PALearn.Infrastructures;
 using PALearn.Models;
 
 namespace PALearn.Controllers;
@@ -13,8 +14,6 @@ public class AdminUsersController(
     ApplicationDbContext db,
     UserManager<ApplicationUser> userManager) : Controller
 {
-    private static DateTimeOffset BanThreshold => DateTimeOffset.UtcNow.AddYears(50);
-
     // LIST + SEARCH + FILTER
     public async Task<IActionResult> Index(string? search, string filter = "all")
     {
@@ -23,7 +22,7 @@ public class AdminUsersController(
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(u => u.UserName!.Contains(search) || u.Email!.Contains(search));
 
-        var banThreshold = BanThreshold;
+        var banThreshold = BanPolicy.PermanentBanThreshold;
         if (filter == "banned")
             query = query.Where(u => u.LockoutEnd != null && u.LockoutEnd > banThreshold);
         else if (filter == "active")
@@ -62,7 +61,7 @@ public class AdminUsersController(
         if (user == null) return NotFound();
 
         var roles = await userManager.GetRolesAsync(user);
-        var isBanned = user.LockoutEnd != null && user.LockoutEnd > BanThreshold;
+        var isBanned = BanPolicy.IsPermanentlyBanned(user.LockoutEnd);
         var isTempLocked = !isBanned && user.LockoutEnd != null && user.LockoutEnd > DateTimeOffset.UtcNow;
 
         var docs = await db.VerificationRequests
@@ -98,9 +97,9 @@ public class AdminUsersController(
         var user = await userManager.FindByIdAsync(id);
         if (user == null) return NotFound();
 
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > BanPolicy.MaxReasonLength)
         {
-            TempData["Error"] = "Please give a reason (max 500 characters).";
+            TempData["Error"] = $"Please give a reason (max {BanPolicy.MaxReasonLength} characters).";
             return RedirectToAction(nameof(Details), new { id, search, filter });
         }
         if (user.Id == userManager.GetUserId(User))
