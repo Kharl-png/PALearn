@@ -43,15 +43,19 @@ public class AdminUsersController(
             .Distinct()
             .ToListAsync();
 
-        ViewData["Roles"] = roleRows
-            .GroupBy(x => x.UserId)
-            .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.RoleName)));
-        ViewData["Pending"] = pendingIds.ToHashSet();
-        ViewData["Search"] = search;
-        ViewData["Filter"] = filter;
-        ViewData["BanThreshold"] = banThreshold;
+        var vm = new AdminUsersIndexViewModel
+        {
+            Users = users,
+            Roles = roleRows
+                .GroupBy(x => x.UserId)
+                .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.RoleName))),
+            Pending = pendingIds.ToHashSet(),
+            Search = search,
+            Filter = filter,
+            BanThreshold = banThreshold
+        };
 
-        return View(users);
+        return View(vm);
     }
 
     // DETAILS
