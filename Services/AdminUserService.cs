@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Infrastructures;
 using PALearn.Models;
+using System.Security.Claims;
 
 namespace PALearn.Services;
 
@@ -81,5 +82,49 @@ public class AdminUserService(
             Search = search,
             Filter = filter
         };
+    }
+
+    public async Task<AdminUserActionResult> BanUserAsync(string id, string reason, ClaimsPrincipal currentUser)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user == null) return new AdminUserActionResult(false);
+
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > BanPolicy.MaxReasonLength)
+            return new AdminUserActionResult(true, ErrorMessage: $"Please give a reason (max {BanPolicy.MaxReasonLength} characters).");
+
+        if (user.Id == userManager.GetUserId(currentUser))
+            return new AdminUserActionResult(true, ErrorMessage: "You can't ban yourself.");
+
+        if (await userManager.IsInRoleAsync(user, Roles.Admin))
+            return new AdminUserActionResult(true, ErrorMessage: "You can't ban another admin.");
+
+        await userManager.SetLockoutEnabledAsync(user, true);
+        await userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        await userManager.UpdateSecurityStampAsync(user);
+
+        db.UserBans.Add(new UserBan
+        {
+            UserId = user.Id,
+            Reason = reason.Trim(),
+            BannedById = userManager.GetUserId(currentUser)
+        });
+        await db.SaveChangesAsync();
+
+        return new AdminUserActionResult(true, SuccessMessage: $"{user.UserName} was banned.");
+    }
+
+    public async Task<AdminUserActionResult> UnbanUserAsync(string id)
+    {
+        var user = await userManager.FindByIdAsync(id);
+        if (user == null) return new AdminUserActionResult(false);
+
+        await userManager.SetLockoutEndDateAsync(user, null);
+        await userManager.ResetAccessFailedCountAsync(user);
+
+        var activeBans = await db.UserBans.Where(b => b.UserId == id && b.LiftedAt == null).ToListAsync();
+        foreach (var ban in activeBans) ban.LiftedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        return new AdminUserActionResult(true, SuccessMessage: $"{user.UserName} was unbanned.");
     }
 }
