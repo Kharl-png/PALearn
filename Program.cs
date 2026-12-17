@@ -32,6 +32,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<SecurityStampValidatorOptions>(o =>
     o.ValidationInterval = TimeSpan.Zero);
 
+builder.Services.AddScoped<IAccountTypeResolver, AccountTypeResolver>();
+builder.Services.AddScoped<IVerificationService, VerificationService>();
+builder.Services.AddScoped<IFileValidator, FileExtensionValidator>();
+builder.Services.AddScoped<IFileValidator, FileSizeValidator>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
