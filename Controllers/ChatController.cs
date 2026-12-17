@@ -14,7 +14,8 @@ namespace PALearn.Controllers;
 public class ChatController(
     ApplicationDbContext db,
     NotificationService notifications,
-    UserManager<ApplicationUser> userManager) : Controller
+    UserManager<ApplicationUser> userManager,
+    IWebHostEnvironment env) : Controller
 {
     // INBOX
     public async Task<IActionResult> Index()
@@ -31,14 +32,19 @@ public class ChatController(
 
         var items = chats
             .Where(c => !ChatRules.IsClosed(c, now))
-            .Select(c => new ChatListItem
+            .Select(c =>
             {
-                ConversationId = c.Id,
-                Other = c.StudentId == me ? c.Tutor : c.Student,
-                Subtitle = c.Transaction != null ? "Session · " + c.Transaction.Request.Title : "No session yet",
-                LastMessage = c.Messages.FirstOrDefault()?.Content,
-                SortDate = c.Messages.FirstOrDefault()?.SentAt ?? c.CreatedAt,
-                ExpiryNote = ChatRules.Describe(c, now)
+                var last = c.Messages.FirstOrDefault();
+                return new ChatListItem
+                {
+                    ConversationId = c.Id,
+                    Other = c.StudentId == me ? c.Tutor : c.Student,
+                    Subtitle = c.Transaction != null ? "Session · " + c.Transaction.Request.Title : "No session yet",
+                    LastMessage = last == null ? null
+                        : string.IsNullOrEmpty(last.Content) ? "📎 " + last.AttachmentName : last.Content,
+                    SortDate = last?.SentAt ?? c.CreatedAt,
+                    ExpiryNote = ChatRules.Describe(c, now)
+                };
             })
             .OrderByDescending(i => i.SortDate)
             .ToList();
@@ -52,12 +58,13 @@ public class ChatController(
     {
         var meUser = await userManager.GetUserAsync(User);
         if (meUser == null) return Challenge();
-        if (!meUser.IsVerified) return Fail("Your account must be verified before you can chat.");
+        if (!meUser.IsVerified) return Fail("Your account must be verified before you can chat.", username);
 
-        var other = await userManager.FindByNameAsync(username ?? "");
-        if (other == null) return NotFound();
-        if (other.Id == meUser.Id) return Fail("You can't chat with yourself.");
-        if (!other.IsVerified) return Fail("You can only chat with verified users.");
+        username = username?.Trim() ?? "";
+        var other = await userManager.FindByNameAsync(username);
+        if (other == null) return Fail("User not found.", username);
+        if (other.Id == meUser.Id) return Fail("You can't chat with yourself.", username);
+        if (!other.IsVerified) return Fail("You can only chat with verified users.", username);
 
         var now = DateTime.UtcNow;
         var existing = (await db.Conversations
@@ -110,9 +117,10 @@ public class ChatController(
         return View(vm);
     }
 
-    // SEND
+    // SEND (text, a file, or both)
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Send(long id, string? content)
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    public async Task<IActionResult> Send(long id, string? content, IFormFile? file)
     {
         var me = userManager.GetUserId(User)!;
         var chat = await LoadAsync(id, me);
@@ -121,11 +129,25 @@ public class ChatController(
         if (ChatRules.IsClosed(chat, DateTime.UtcNow))
             return Back(id, "This chat has expired.");
 
-        content = content?.Trim();
-        if (string.IsNullOrEmpty(content)) return Back(id, "Please type a message.");
+        content = content?.Trim() ?? "";
+        if (content.Length == 0 && file == null) return Back(id, "Type a message or attach a file.");
         if (content.Length > 2000) return Back(id, "A message cannot exceed 2000 characters.");
 
-        db.Messages.Add(new Message { ConversationId = id, SenderId = me, Content = content });
+        var message = new Message { ConversationId = id, SenderId = me, Content = content };
+
+        if (file != null)
+        {
+            var error = ChatAttachments.Validate(file);
+            if (error != null) return Back(id, error);
+
+            message.AttachmentPath = await ChatAttachments.SaveAsync(env, id, file);
+            var name = Path.GetFileName(file.FileName);
+            if (name.Length > 200) name = name[..190] + Path.GetExtension(name);
+            message.AttachmentName = name;
+            message.AttachmentSize = file.Length;
+        }
+
+        db.Messages.Add(message);
         await db.SaveChangesAsync();
 
         var iAmStudent = chat.StudentId == me;
@@ -134,6 +156,19 @@ public class ChatController(
             NotificationType.Message, $"{sender.FullName}: {content}",
             Url.Action(nameof(Open), "Chat", new { id })!);
         return RedirectToAction(nameof(Open), new { id });
+    }
+
+    // Serves an attachment, only to the two people in the chat
+    public async Task<IActionResult> Attachment(long id)
+    {
+        var me = userManager.GetUserId(User)!;
+        var m = await db.Messages.FirstOrDefaultAsync(x => x.Id == id &&
+            x.Conversation.DeletedAt == null &&
+            (x.Conversation.StudentId == me || x.Conversation.TutorId == me));
+        if (m?.AttachmentPath == null) return NotFound();
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return PrivateFiles.Serve(this, env, m.AttachmentPath, m.IsImage ? null : m.AttachmentName);
     }
 
     // ---------- helpers ----------
@@ -151,9 +186,10 @@ public class ChatController(
         return RedirectToAction(nameof(Open), new { id });
     }
 
-    private IActionResult Fail(string error)
+    private IActionResult Fail(string error, string? username)
     {
-        TempData["Error"] = error;
+        TempData["SearchError"] = error;
+        TempData["SearchTerm"] = username;
         return RedirectToAction(nameof(Index));
     }
 }

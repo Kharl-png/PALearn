@@ -4,7 +4,10 @@ using PALearn.Infrastructures;
 
 namespace PALearn.Services;
 
-public class ChatCleanupService(IServiceScopeFactory scopeFactory, ILogger<ChatCleanupService> logger)
+public class ChatCleanupService(
+    IServiceScopeFactory scopeFactory,
+    IWebHostEnvironment env,
+    ILogger<ChatCleanupService> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -31,6 +34,10 @@ public class ChatCleanupService(IServiceScopeFactory scopeFactory, ILogger<ChatC
         if (ids.Count == 0) return;
 
         await db.Messages.Where(m => ids.Contains(m.ConversationId)).ExecuteDeleteAsync(ct);
+
+        // before marking as deleted, so a failed file delete is retried on the next run
+        foreach (var id in ids) ChatAttachments.DeleteAll(env, id);
+
         await db.Conversations.Where(c => ids.Contains(c.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeletedAt, now), ct);
 
