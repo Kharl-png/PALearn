@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Infrastructures;
 using PALearn.Models;
+using PALearn.Services;
 using PALearn.Models.ViewModels;
 
 namespace PALearn.Controllers;
@@ -12,6 +13,7 @@ namespace PALearn.Controllers;
 [Authorize(Roles = Roles.Student)]   // tutors keep the Student role too
 public class ChatController(
     ApplicationDbContext db,
+    NotificationService notifications,
     UserManager<ApplicationUser> userManager) : Controller
 {
     // INBOX
@@ -81,6 +83,12 @@ public class ChatController(
         var chat = await LoadAsync(id, me);
         if (chat == null) return NotFound();   // not yours, or doesn't exist
 
+        // opening the chat clears its message notification
+        var url = Url.Action(nameof(Open), "Chat", new { id });
+        await db.Notifications
+            .Where(n => n.UserId == me && n.Url == url && !n.IsRead)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true));
+
         var now = DateTime.UtcNow;
         var messages = await db.Messages
             .Where(m => m.ConversationId == id)
@@ -119,6 +127,12 @@ public class ChatController(
 
         db.Messages.Add(new Message { ConversationId = id, SenderId = me, Content = content });
         await db.SaveChangesAsync();
+
+        var iAmStudent = chat.StudentId == me;
+        var sender = iAmStudent ? chat.Student : chat.Tutor;
+        await notifications.NotifyAsync(iAmStudent ? chat.TutorId : chat.StudentId,
+            NotificationType.Message, $"{sender.FullName}: {content}",
+            Url.Action(nameof(Open), "Chat", new { id })!);
         return RedirectToAction(nameof(Open), new { id });
     }
 

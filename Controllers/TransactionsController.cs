@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Models;
+using PALearn.Services;
 
 namespace PALearn.Controllers;
 
 [Authorize(Roles = Roles.Student)]   // tutors keep the Student role too
 public class TransactionsController(
     ApplicationDbContext db,
+    NotificationService notifications,
     UserManager<ApplicationUser> userManager) : Controller
 {
     // SESSIONS LIST
@@ -56,6 +58,8 @@ public class TransactionsController(
         upfront.Method = m;
         upfront.Reference = r;
         await db.SaveChangesAsync();
+        await NotifySessionAsync(t.TutorId, NotificationType.Payment,
+            $"{t.Student.FullName} sent upfront payment details. Please confirm.", id);
         return Back(id, "Upfront payment details saved. Waiting for the tutor to confirm.");
     }
 
@@ -88,6 +92,8 @@ public class TransactionsController(
             RecordedById = t.StudentId
         });
         await db.SaveChangesAsync();
+        await NotifySessionAsync(t.TutorId, NotificationType.Payment,
+            $"{t.Student.FullName} recorded a ₱{amount:0.##} payment. Please confirm.", id);
         return Back(id, "Payment recorded. The tutor needs to confirm it.");
     }
 
@@ -127,6 +133,9 @@ public class TransactionsController(
         if (TryClose(t)) message += $" Both of you agreed, so the session is now {t.Status}.";
 
         await db.SaveChangesAsync();
+        await NotifySessionAsync(t.StudentId, NotificationType.Payment,
+            $"Your tutor confirmed your ₱{p.Amount:0.##} payment" +
+                (t.Status == TransactionStatus.Ongoing ? "" : $". The session is now {t.Status}."), t.Id);
         return Back(t.Id, message);
     }
 
@@ -179,6 +188,12 @@ public class TransactionsController(
         }
 
         await db.SaveChangesAsync();
+        var iAmStudent = t.StudentId == userManager.GetUserId(User);
+        var myName = iAmStudent ? t.Student.FullName : t.Tutor.FullName;
+        await NotifySessionAsync(iAmStudent ? t.TutorId : t.StudentId, NotificationType.Completion,
+            t.Status == TransactionStatus.Ongoing
+                ? $"{myName} marked \"{t.Request.Title}\" as {outcome}"
+                : $"\"{t.Request.Title}\" is now {t.Status}", id);
         return Back(id, message);
     }
 
@@ -219,6 +234,10 @@ public class TransactionsController(
             .Include(t => t.Payments)
             .FirstOrDefaultAsync(t => t.Id == id && (t.StudentId == userId || t.TutorId == userId));
     }
+
+    private Task NotifySessionAsync(string userId, NotificationType type, string text, long sessionId) =>
+        notifications.NotifyAsync(userId, type, text,
+            Url.Action(nameof(Details), "Transactions", new { id = sessionId })!);
 
     // Closes the session if both answers match AND the full fee is confirmed
     private static bool TryClose(TutoringTransaction t)

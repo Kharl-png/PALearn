@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Infrastructures;
 using PALearn.Models;
+using PALearn.Services;
 using PALearn.Models.ViewModels;
 
 namespace PALearn.Controllers;
@@ -13,6 +14,7 @@ namespace PALearn.Controllers;
 [Authorize(Roles = Roles.Tutor)]
 public class BrowseRequestsController(
     ApplicationDbContext db,
+    NotificationService notifications,
     UserManager<ApplicationUser> userManager) : Controller
 {
     // BROWSE + FILTERS
@@ -160,6 +162,11 @@ public class BrowseRequestsController(
             // two clicks at once hit the unique index
             return Fail(id, "You already applied to this request.");
         }
+
+        var applicant = await userManager.GetUserAsync(User);
+        await notifications.NotifyAsync(request.AuthorId, NotificationType.RequestApplication,
+            $"{applicant!.FullName} applied to \"{request.Title}\"",
+            Url.Action("Details", "TutoringRequests", new { id })!);
 
         TempData["Success"] = "Your application was sent.";
         if (conflicts.Count > 0)

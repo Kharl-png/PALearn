@@ -34,17 +34,13 @@ public class AccountController(
             return View(model);
         }
         var domain = model.Email.Split('@').Last();
-        var studentDomains = config["StudentEmailDomains"];
         var adminDomain = config["AdminEmailDomain"];
 
         // Admin-by-domain only works in Development, dapat iba domain ng admin on prod, kung hindi, tsaka na natin problemahin
         var isAdmin = env.IsDevelopment()
             && !string.IsNullOrWhiteSpace(adminDomain)
             && domain.Equals(adminDomain, StringComparison.OrdinalIgnoreCase);
-        var isStudent = domain.Equals(studentDomains, StringComparison.OrdinalIgnoreCase);
-
-        if (!isAdmin && !isStudent)
-            ModelState.AddModelError(nameof(model.Email), "Please use your PUP webmail address.");
+        var isStudent = !isAdmin;
 
         // Students need these extra details; admins don't
         var ext = "";

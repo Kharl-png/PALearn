@@ -1,0 +1,59 @@
+@using PALearn.Models
+@model PALearn.ViewComponents.NotificationBellModel
+@{
+    string Icon(NotificationType t) => t switch
+    {
+        NotificationType.RequestApplication => "bi-person-plus",
+        NotificationType.Message => "bi-chat-dots",
+        NotificationType.Payment => "bi-cash-coin",
+        NotificationType.Completion => "bi-check2-circle",
+        NotificationType.Verification => "bi-patch-check",
+        _ => "bi-mortarboard"
+    };
+    string Ago(DateTime utc)
+    {
+        var s = DateTime.UtcNow - utc;
+        return s.TotalMinutes < 1 ? "Just now"
+             : s.TotalHours < 1 ? $"{(int)s.TotalMinutes} min ago"
+             : s.TotalDays < 1 ? $"{(int)s.TotalHours} hr ago"
+             : $"{(int)s.TotalDays} d ago";
+    }
+}
+<div class="dropdown">
+    <button type="button" class="notif-bell" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="Notifications, @Model.Unread unread">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        @if (Model.Unread > 0)
+        {
+            <span class="notif-badge">@(Model.Unread > 9 ? "9+" : Model.Unread.ToString())</span>
+        }
+    </button>
+    <div class="dropdown-menu dropdown-menu-end notif-menu">
+        <div class="notif-head">
+            <h3 class="m-0">Notifications</h3>
+            @if (Model.Unread > 0)
+            {
+                <form asp-controller="Notifications" asp-action="ReadAll" method="post">
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button class="btn btn-link btn-sm p-0">Mark all as read</button>
+                </form>
+            }
+        </div>
+        <div class="notif-list">
+            @foreach (var n in Model.Items)
+            {
+                <a class="notif-item @(n.IsRead ? "" : "unread")" asp-controller="Notifications" asp-action="Open" asp-route-id="@n.Id">
+                    <i class="bi @Icon(n.Type)" aria-hidden="true"></i>
+                    <span>
+                        <span class="notif-text">@n.Text</span>
+                        <small>@Ago(n.CreatedAt)</small>
+                    </span>
+                </a>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <p class="notif-empty">No notifications yet. Applications, messages and session updates will show up here.</p>
+            }
+        </div>
+    </div>
+</div>

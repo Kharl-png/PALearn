@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Infrastructures;
 using PALearn.Models;
+using PALearn.Services;
 using PALearn.Models.ViewModels;
 
 namespace PALearn.Controllers;
@@ -13,6 +14,7 @@ namespace PALearn.Controllers;
 [Authorize(Roles = Roles.Student)]   // tutors keep the Student role, so they can post too
 public class TutoringRequestsController(
     ApplicationDbContext db,
+    NotificationService notifications,
     UserManager<ApplicationUser> userManager) : Controller
 {
     // MY REQUESTS
@@ -189,10 +191,15 @@ public class TutoringRequestsController(
         request.Status = RequestStatus.Cancelled;
         request.IsArchived = true;
 
+        var denied = request.Applications.Where(a => a.Status == ApplicationStatus.Pending).ToList();
         foreach (var app in request.Applications.Where(a => a.Status == ApplicationStatus.Pending))
             app.Status = ApplicationStatus.Denied;
 
         await db.SaveChangesAsync();
+
+        // tell the applicants whose pending application was just denied
+        foreach (var app in denied)
+            await NotifyDeniedAsync(app.ApplicantId, request);
 
         TempData["Success"] = "Your request was deleted and moved to the archive.";
         return RedirectToAction(nameof(Index));
@@ -306,6 +313,8 @@ public class TutoringRequestsController(
         application.Status = ApplicationStatus.Denied;
         await db.SaveChangesAsync();
 
+        await NotifyDeniedAsync(application.ApplicantId, application.Request);
+
         TempData["Success"] = "Applicant declined.";
         return RedirectToAction(nameof(Details), new { id = requestId });
     }
@@ -385,6 +394,9 @@ public class TutoringRequestsController(
             });
         }
 
+        var others = request.Applications
+            .Where(a => a.Id != applicationId && a.Status == ApplicationStatus.Pending).ToList();
+
         application.Status = ApplicationStatus.Accepted;
         foreach (var other in request.Applications.Where(a => a.Id != applicationId
                                                            && a.Status == ApplicationStatus.Pending))
@@ -402,9 +414,21 @@ public class TutoringRequestsController(
             return Back(requestId, "This request was already matched.", error: true);
         }
 
+        await notifications.NotifyAsync(application.ApplicantId, NotificationType.ApplicationResult,
+            $"You were accepted for \"{request.Title}\"" +
+                (downPayment > 0 ? $". An upfront payment of ₱{downPayment:0.##} is pending." : ""),
+            Url.Action("Details", "Transactions", new { id = transaction.Id })!);
+        foreach (var other in others)
+            await NotifyDeniedAsync(other.ApplicantId, request);
+
         TempData["Success"] = "Tutor accepted. A receipt was created.";
         return RedirectToAction("Details", "Transactions", new { id = transaction.Id });
     }
+
+    private Task NotifyDeniedAsync(string tutorId, TutoringRequest request) =>
+        notifications.NotifyAsync(tutorId, NotificationType.ApplicationResult,
+            $"Your application for \"{request.Title}\" was not accepted",
+            Url.Action("Details", "BrowseRequests", new { id = request.Id })!);
 
     private IActionResult Back(long requestId, string message, bool error = false)
     {
