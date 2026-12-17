@@ -20,6 +20,7 @@ namespace PALearn.Data
         public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
         public DbSet<UserBan> UserBans => Set<UserBan>();
         public DbSet<TransactionPayment> TransactionPayments => Set<TransactionPayment>();
+        public DbSet<SessionMaterial> SessionMaterials => Set<SessionMaterial>();
         public DbSet<Notification> Notifications => Set<Notification>();
 
         // Store every enum as readable text ("Pending") instead of a number
@@ -117,6 +118,13 @@ namespace PALearn.Data
                 p.HasOne(x => x.RecordedBy).WithMany()
                     .HasForeignKey(x => x.RecordedById).OnDelete(DeleteBehavior.Restrict);
                 p.HasIndex(x => x.TransactionId);
+            });
+
+            builder.Entity<SessionMaterial>(m =>
+            {
+                m.HasOne(x => x.Transaction).WithMany()
+                    .HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
+                m.HasIndex(x => x.TransactionId);
             });
 
             builder.Entity<Notification>(n =>
