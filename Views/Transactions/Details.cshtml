@@ -63,6 +63,19 @@
         font-size: .875rem;
         white-space: nowrap;
     }
+
+    .small-actions .js-reject-form {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin: 0;
+    }
+
+        .small-actions .js-reject-form input[name="reason"] {
+            width: 220px;
+            max-width: 100%;
+            margin: 0;
+        }
 </style>
 
 <div class="transaction-details-page">
@@ -177,9 +190,9 @@
                                                         </form>
                                                         @if (p.AwaitingVerification)
                                                         {
-                                                            <form asp-action="RejectPayment" asp-route-id="@p.Id" method="post">
+                                                            <form asp-action="RejectPayment" asp-route-id="@p.Id" method="post" class="js-reject-form">
                                                                 <button type="submit" class="white-button js-reject">Reject</button>
-                                                                <input name="reason" class="form-control form-control-sm mt-2 d-none" placeholder="Reason, then Reject again" maxlength="300" />
+                                                                <input name="reason" class="form-control form-control-sm d-none" placeholder="Enter rejection reason" maxlength="300" />
                                                             </form>
                                                         }
                                                     </div>
