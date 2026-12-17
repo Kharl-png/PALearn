@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace PALearn.Models.ViewModels;
 
-public class RequestFormViewModel
+public class RequestFormViewModel : IValidatableObject
 {
     public long? Id { get; set; }
 
@@ -35,4 +35,26 @@ public class RequestFormViewModel
     public TimeSpan? ScheduleEnd { get; set; }
 
     public List<SelectListItem> Subjects { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (ScheduleDays.Any(day => !Enum.IsDefined(day)))
+            yield return new ValidationResult("Choose valid days of the week.", [nameof(ScheduleDays)]);
+
+        var hasTimes = ScheduleStart.HasValue || ScheduleEnd.HasValue;
+        if (ScheduleDays.Count == 0)
+        {
+            if (hasTimes)
+                yield return new ValidationResult(
+                    "Choose at least one day for a fixed schedule.", [nameof(ScheduleDays)]);
+            yield break;
+        }
+
+        if (!IsTimeOfDay(ScheduleStart) || !IsTimeOfDay(ScheduleEnd) || ScheduleStart >= ScheduleEnd)
+            yield return new ValidationResult(
+                "Choose a valid start and end time for the selected days.", [nameof(ScheduleStart)]);
+    }
+
+    private static bool IsTimeOfDay(TimeSpan? time) =>
+        time.HasValue && time.Value >= TimeSpan.Zero && time.Value < TimeSpan.FromDays(1);
 }

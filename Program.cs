@@ -36,6 +36,9 @@ builder.Services.AddScoped<IAccountTypeResolver, AccountTypeResolver>();
 builder.Services.AddScoped<IVerificationService, VerificationService>();
 builder.Services.AddScoped<IFileValidator, FileExtensionValidator>();
 builder.Services.AddScoped<IFileValidator, FileSizeValidator>();
+builder.Services.AddScoped<IScheduleConflictService, ScheduleConflictService>();
+builder.Services.AddScoped<ITutoringRequestService, TutoringRequestService>();
+builder.Services.AddScoped<ITutorApplicantService, TutorApplicantService>();
 
 var app = builder.Build();
 
