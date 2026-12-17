@@ -2,8 +2,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PALearn.Models;
-using PALearn.Models.ViewModels;
 using PALearn.Services;
+using PALearn.Models.ViewModels;
 
 namespace PALearn.Controllers;
 
@@ -90,7 +90,6 @@ public class TutoringRequestsController(
         var result = await requestService.DeleteAsync(id, UserId);
         if (!result.Succeeded) return BackToList(result);
 
-        TempData["Success"] = "Your request was deleted and moved to the archive.";
         return RedirectToAction(nameof(Index));
     }
 

@@ -7,9 +7,14 @@
     var currentUser = await UserManager.GetUserAsync(User);
 }
 
-<ul class="navbar-nav login-partial-nav">
+<ul class="navbar-nav login-partial-nav gap-2">
     @if (SignInManager.IsSignedIn(User))
     {
+        <li class="nav-item logged-in">
+            <div class="ms-auto me-2 ms-xl-3 me-xl-0 order-xl-last">
+                @await Component.InvokeAsync("NotificationBell")
+            </div>
+        </li>
         <li class="nav-item logged-in">
             <a asp-area="" asp-controller="Home" asp-action="Index" class="d-inline-block">
                 <img src="@Url.Content(Avatars.PathFor(currentUser?.AvatarKey))" alt="PALearn" class="navbar-logo" />
