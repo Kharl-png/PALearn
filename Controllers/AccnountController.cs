@@ -1,10 +1,9 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
-using PALearn.Data;
-using PALearn.Infrastructures;
 using PALearn.Models;
 using PALearn.Models.ViewModels;
+using PALearn.Services;
 using System.Text;
 
 namespace PALearn.Controllers;
@@ -12,13 +11,10 @@ namespace PALearn.Controllers;
 public class AccountController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    ApplicationDbContext db,
-    IConfiguration config,
+    IAccountTypeResolver accounts,
+    IVerificationService verification,
     IWebHostEnvironment env) : Controller
 {
-    private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".pdf"];
-    private const long MaxFileBytes = 5 * 1024 * 1024; // 5 MB
-
     // ---------- Register ----------
 
     [HttpGet]
@@ -27,49 +23,11 @@ public class AccountController(
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        // Decide the account type from the email domain
-        if (string.IsNullOrWhiteSpace(model.Email))
-        {
-            ModelState.AddModelError(nameof(model.Email), "Please enter your email.");
-            return View(model);
-        }
-        var domain = model.Email.Split('@').Last();
-        var adminDomain = config["AdminEmailDomain"];
-
-        // Admin-by-domain only works in Development, dapat iba domain ng admin on prod, kung hindi, tsaka na natin problemahin
-        var isAdmin = env.IsDevelopment()
-            && !string.IsNullOrWhiteSpace(adminDomain)
-            && domain.Equals(adminDomain, StringComparison.OrdinalIgnoreCase);
-        var isStudent = !isAdmin;
-
-        // Students need these extra details; admins don't
-        var ext = "";
-        if (isStudent)
-        {
-            if (string.IsNullOrWhiteSpace(model.Course))
-                ModelState.AddModelError(nameof(model.Course), "Please enter your course.");
-            if (model.YearLevel is null)
-                ModelState.AddModelError(nameof(model.YearLevel), "Please enter your year level.");
-            if (string.IsNullOrWhiteSpace(model.Section))
-                ModelState.AddModelError(nameof(model.Section), "Please enter your section.");
-
-            if (model.VerificationFile is null)
-            {
-                ModelState.AddModelError(nameof(model.VerificationFile), "Please upload your COR.");
-            }
-            else
-            {
-                ext = Path.GetExtension(model.VerificationFile.FileName).ToLowerInvariant();
-                if (!AllowedExtensions.Contains(ext))
-                    ModelState.AddModelError(nameof(model.VerificationFile), "Only JPG, PNG, or PDF files are allowed.");
-                else if (model.VerificationFile.Length > MaxFileBytes)
-                    ModelState.AddModelError(nameof(model.VerificationFile), "The file cannot be larger than 5 MB.");
-            }
-        }
-        if (!Avatars.Files.ContainsKey(model.AvatarKey ?? ""))
-            ModelState.AddModelError(nameof(model.AvatarKey), "Please choose an avatar.");
-
         if (!ModelState.IsValid) return View(model);
+
+        var type = accounts.Resolve(model.Email);
+        var isAdmin = type == AccountType.Admin;
+        var isStudent = type == AccountType.Student;
 
         var user = new ApplicationUser
         {
@@ -83,7 +41,7 @@ public class AccountController(
             Gpa = model.Gpa,
             Bio = model.Bio,
             AvatarKey = model.AvatarKey,
-            IsVerified = isAdmin,                 // admins need no COR review
+            IsVerified = isAdmin, // admins need no COR review
             TermsAcceptedAt = DateTime.UtcNow
         };
 
@@ -98,23 +56,7 @@ public class AccountController(
         await userManager.AddToRoleAsync(user, isAdmin ? Roles.Admin : Roles.Student);
 
         if (isStudent)
-        {
-            var folder = Path.Combine(env.ContentRootPath, "PrivateUploads", "verification");
-            Directory.CreateDirectory(folder);
-            var storedName = $"{Guid.NewGuid()}{ext}";
-            await using (var stream = System.IO.File.Create(Path.Combine(folder, storedName)))
-            {
-                await model.VerificationFile!.CopyToAsync(stream);
-            }
-
-            db.VerificationRequests.Add(new VerificationRequest
-            {
-                ApplicantId = user.Id,
-                Type = VerificationType.BasicCredential,
-                FilePath = Path.Combine("verification", storedName)
-            });
-            await db.SaveChangesAsync();
-        }
+            await verification.SubmitCredentialAsync(user.Id, model.VerificationFile!);
 
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
         token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
@@ -131,17 +73,19 @@ public class AccountController(
     public IActionResult RegisterConfirmation() => View();
 
     [HttpGet]
-    public async Task<IActionResult> ConfirmEmail(string userId, string token)
+    public async Task<IActionResult> ConfirmEmail(string? userId, string? token)
     {
+        if (userId is null || token is null) return BadRequest();
+
         var user = await userManager.FindByIdAsync(userId);
         if (user is null) return NotFound();
 
-        var decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
-        var result = await userManager.ConfirmEmailAsync(user, decoded);
+        string decoded;
+        try { decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token)); }
+        catch (FormatException) { return BadRequest(); }
 
-        return Content(result.Succeeded
-            ? "Email confirmed. You can now log in."
-            : "The confirmation link is invalid or has expired.");
+        var result = await userManager.ConfirmEmailAsync(user, decoded);
+        return View(result.Succeeded);
     }
 
     // ---------- Login / Logout ----------
@@ -192,5 +136,5 @@ public class AccountController(
     }
 
     [HttpGet]
-    public IActionResult AccessDenied() => Content("You do not have permission to view this page.");
+    public IActionResult AccessDenied() => View();
 }

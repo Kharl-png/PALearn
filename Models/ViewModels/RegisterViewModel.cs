@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PALearn.Models.ViewModels;
 
-public class RegisterViewModel
+public partial class RegisterViewModel
 {
     [Required(ErrorMessage = "Please enter a username.")]
     [StringLength(30, MinimumLength = 3, ErrorMessage = "Username must be between 3 and 30 characters.")]
