@@ -30,6 +30,13 @@ public class TutorApplicantService(
         var applicantIds = request.Applications.Select(a => a.ApplicantId).Distinct().ToList();
         var conflicting = await conflictService.GetConflictingTutorIdsAsync(request, applicantIds);
 
+        // applicants' weekly hours (one small query for all applicants at once)
+        var slotsByUser = (await db.TutorAvailabilities
+                .Where(s => applicantIds.Contains(s.UserId))
+                .ToListAsync())
+            .GroupBy(s => s.UserId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         return new RequestDetailsViewModel
         {
             Id = request.Id,
@@ -50,23 +57,34 @@ public class TutorApplicantService(
             CreatedAt = request.CreatedAt,
             CanEdit = RequestRules.CanEdit(request),
             CanDelete = RequestRules.CanDelete(request) && !request.IsArchived,
-            Applicants = request.Applications.Select(a => new ApplicantViewModel
+            Applicants = request.Applications.Select(a =>
             {
-                ApplicationId = a.Id,
-                UserName = a.Applicant.UserName ?? string.Empty,
-                YearLevel = a.Applicant.YearLevel,
-                AppliedAt = a.CreatedAt,
-                Message = a.Message,
-                Status = a.Status,
-                HasScheduleConflict = conflicting.Contains(a.ApplicantId),
-                CanDecide = request.Status == RequestStatus.Open && a.Status == ApplicationStatus.Pending,
-                AcceptForm = new AcceptApplicantViewModel
+                slotsByUser.TryGetValue(a.ApplicantId, out var slots);
+                slots ??= [];
+
+                return new ApplicantViewModel
                 {
-                    RequestId = request.Id,
                     ApplicationId = a.Id,
-                    Fee = request.Budget,
-                    DownPayment = Math.Round(request.Budget / 2, 2)
-                }
+                    UserName = a.Applicant.UserName ?? string.Empty,
+                    FullName = a.Applicant.FullName,
+                    AvatarKey = a.Applicant.AvatarKey,
+                    YearLevel = a.Applicant.YearLevel,
+                    AppliedAt = a.CreatedAt,
+                    Message = a.Message,
+                    Status = a.Status,
+                    HasScheduleConflict = conflicting.Contains(a.ApplicantId),
+                    CanDecide = request.Status == RequestStatus.Open && a.Status == ApplicationStatus.Pending,
+                    Availability = AvailabilityHelper.ToLines(slots),
+                    ScheduleFit = AvailabilityHelper.CheckFit(
+                        request.ScheduleDaysMask, request.ScheduleStart, request.ScheduleEnd, slots),
+                    AcceptForm = new AcceptApplicantViewModel
+                    {
+                        RequestId = request.Id,
+                        ApplicationId = a.Id,
+                        Fee = request.Budget,
+                        DownPayment = Math.Round(request.Budget / 2, 2)
+                    }
+                };
             }).ToList()
         };
     }
