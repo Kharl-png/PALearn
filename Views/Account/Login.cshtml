@@ -24,6 +24,13 @@
                     <button type="submit" class="orange-button">Log in</button>
                 </form>
                 <p>New to PALearn? <a asp-action="Register">Create an account</a></p>
+                <form asp-action="ResendConfirmation" method="post">
+                    <div class="field">
+                        <h4>Resend Verification Email: </h4>
+                        <input type="email" name="email" class="text-input" placeholder="Your email" required />
+                        <button type="submit" class="orange-button">Resend confirmation email</button>
+                    </div>
+                </form>
             </div>
         </div>
         <div class="col-12 col-md-6 right-cell">

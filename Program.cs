@@ -25,6 +25,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddHostedService<ChatCleanupService>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.ConfigureApplicationCookie(options =>
     {
         options.LoginPath = "/Account/Login";

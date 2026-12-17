@@ -13,7 +13,10 @@ public class AccountController(
     SignInManager<ApplicationUser> signInManager,
     IAccountTypeResolver accounts,
     IVerificationService verification,
-    IWebHostEnvironment env) : Controller
+    IWebHostEnvironment env,
+    IConfiguration config,
+    IEmailService emails,
+    ILogger<AccountController> logger) : Controller
 {
     // ---------- Register ----------
 
@@ -58,13 +61,7 @@ public class AccountController(
         if (isStudent)
             await verification.SubmitCredentialAsync(user.Id, model.VerificationFile!);
 
-        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-        token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var link = Url.Action(nameof(ConfirmEmail), "Account",
-            new { userId = user.Id, token }, Request.Scheme);
-
-        // TODO: send `link` by email once an email service is set up.
-        if (env.IsDevelopment()) TempData["DevConfirmLink"] = link;
+        await SendConfirmationAsync(user);
 
         return RedirectToAction(nameof(RegisterConfirmation));
     }
@@ -86,6 +83,45 @@ public class AccountController(
 
         var result = await userManager.ConfirmEmailAsync(user, decoded);
         return View(result.Succeeded);
+    }
+
+    private async Task SendConfirmationAsync(ApplicationUser user)
+    {
+        // Offline fallback for the demo (Development only)
+        if (env.IsDevelopment() && config.GetValue<bool>("Email:SkipConfirmation"))
+        {
+            user.EmailConfirmed = true;
+            await userManager.UpdateAsync(user);
+            return;
+        }
+
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var link = Url.Action(nameof(ConfirmEmail), "Account",
+            new { userId = user.Id, token }, Request.Scheme)!;
+
+        if (env.IsDevelopment()) TempData["DevConfirmLink"] = link;
+
+        try
+        {
+            await emails.SendAsync(user.Email!, "Confirm your PALearn account",
+                $"<p>Click <a href='{System.Net.WebUtility.HtmlEncode(link)}'>here</a> to confirm your email.</p>");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not send confirmation email to user {UserId}", user.Id);
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendConfirmation(string email)
+    {
+        var user = await userManager.FindByEmailAsync(email ?? "");
+        if (user != null && !user.EmailConfirmed)
+            await SendConfirmationAsync(user);
+
+        // same response either way, so nobody can check which emails are registered
+        return RedirectToAction(nameof(RegisterConfirmation));
     }
 
     // ---------- Login / Logout ----------

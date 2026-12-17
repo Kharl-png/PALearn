@@ -12,9 +12,6 @@ public partial class RegisterViewModel : IValidatableObject
         var validators = context.GetRequiredService<IEnumerable<IFileValidator>>();
         var type = resolver.Resolve(Email ?? "");
 
-        if (type == AccountType.Unknown)
-            yield return new("Please use your PUP webmail address.", [nameof(Email)]);
-
         if (!Avatars.Files.ContainsKey(AvatarKey ?? ""))
             yield return new("Please choose an avatar.", [nameof(AvatarKey)]);
 

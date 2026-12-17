@@ -17,6 +17,6 @@ public class AccountTypeResolver(IConfiguration config, IWebHostEnvironment env)
         // Admin-by-domain only works in Development
         if (env.IsDevelopment() && Matches("AdminEmailDomain")) return AccountType.Admin;
 
-        return Matches("StudentEmailDomains") ? AccountType.Student : AccountType.Unknown;
+        return AccountType.Student;
     }
 }
