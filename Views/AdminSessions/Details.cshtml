@@ -6,117 +6,164 @@
     ViewData["Title"] = $"Session #{t.Id}";
     ViewData["IsAdminSessions"] = true;
     var ongoing = t.Status == TransactionStatus.Ongoing;
-    string D(DateTime? d) => d == null ? "-" : d.Value.ToString("MMM d, yyyy h:mm tt") + " UTC";
+    var ph = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time"); // Philippines time
+    string D(DateTime? d) => d == null ? "-" :
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(d.Value, DateTimeKind.Utc), ph).ToString("MMM d, yyyy · h:mm tt");
+    string NameOf(ApplicationUser x) => string.IsNullOrWhiteSpace(x.FullName) ? (x.UserName ?? "-") : x.FullName;
+    var statusBadge = ongoing ? "bg-warning text-dark" : t.Status == TransactionStatus.Completed ? "bg-success" : "bg-secondary";
 }
 
 <div class="admin-session-details-page">
     <div>
         <a asp-action="Index">&larr; Back to sessions</a>
-        <h1 class="mt-2">@t.Request.Title</h1>
-        <span class="badge rounded-pill text-black @(ongoing ? "bg-lorange" : t.Status == TransactionStatus.Completed ? "bg-lblue" : "bg-light border")">@t.Status</span>
-        <span class="ms-2">Session #@t.Id &middot; accepted @D(t.AcceptedAt)</span>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success mt-2 mb-0">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger mt-2 mb-0">@TempData["Error"]</div>
+        }
+    </div>
+
+    <!-- Header card -->
+    <div class="border border-dark rounded-4 p-4">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h2 class="mb-0">@t.Request.Title</h2>
+            <span class="badge rounded-pill @statusBadge">@t.Status</span>
+        </div>
+        <div class="text-muted">Session #@t.Id · accepted @D(t.AcceptedAt)</div>
     </div>
 
     @if (Model.Reports.Any())
     {
-        <div class="session-card bg-lorange">
-            <h3>Reports about this session</h3>
+        <div class="rounded-4 p-4 bg-lblue">
+            <h5>Reports about this session</h5>
             @foreach (var r in Model.Reports)
             {
-                <div><a asp-controller="AdminTickets" asp-action="Index" asp-route-filter="all">#@r.Id @r.Title</a> &middot; @r.Status</div>
+                <div><a asp-controller="AdminTickets" asp-action="Index" asp-route-filter="all">#@r.Id @r.Title</a> · @r.Status</div>
             }
         </div>
     }
 
+    <!-- Both parties -->
     <div class="row g-3">
         @foreach (var p in new[] { Model.Student, Model.Tutor })
         {
-            <div class="col-lg-6">
-                <div class="session-card h-100">
-                    <h3>@p.Role</h3>
-                    <p class="mb-1"><strong>@p.User.FullName</strong> (@p.User.UserName)</p>
-                    <p class="mb-1">@p.User.Email</p>
+            <div class="col-md-6">
+                <div class="border rounded-4 p-4 h-100">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="@Url.Content(Avatars.PathFor(p.User.AvatarKey))" alt="" width="72" height="72" class="rounded-circle flex-shrink-0" />
+                        <div>
+                            <div class="small text-muted">@p.Role</div>
+                            <div class="fs-4 fw-bold text-black">@NameOf(p.User)</div>
+                            <div>@("@" + p.User.UserName)</div>
+                        </div>
+                    </div>
+                    <p class="mb-1 text-muted">@p.User.Email</p>
                     <p>
-                        Account:
-                        <span class="badge rounded-pill text-black @(p.State == "Banned" ? "bg-danger-subtle" : "bg-lblue")">@p.State</span>
-                        &middot; <a asp-controller="AdminUsers" asp-action="Details" asp-route-id="@p.User.Id">Open profile</a>
+                        <span class="badge rounded-pill @(p.State == "Banned" ? "bg-danger" : "bg-success")">@p.State</span>
+                        · <a asp-controller="AdminUsers" asp-action="Details" asp-route-id="@p.User.Id">Open profile</a>
                     </p>
 
                     @if (p.State != "Banned")
                     {
-                        <form method="post" asp-action="Ban" asp-route-id="@t.Id" class="d-flex flex-wrap gap-2"
+                        <form method="post" asp-action="Ban" asp-route-id="@t.Id" class="d-flex flex-wrap gap-2 align-items-center"
                               onsubmit="return confirm('Ban this user? Their ongoing sessions will be ended.');">
                             <input type="hidden" name="userId" value="@p.User.Id" />
-                            <input name="reason" class="text-input flex-grow-1" maxlength="500" placeholder="Ban reason (required)" required />
-                            <button class="btn btn-danger rounded-pill">Ban</button>
+                            <input name="reason" class="form-control flex-grow-1" style="width:auto" maxlength="500" placeholder="Ban reason (required)" required />
+                            <button class="white-button">Ban account…</button>
                         </form>
                     }
                     else
                     {
-                        <small>Already banned. Lift it from their profile page.</small>
+                        <small class="text-muted">Already banned. Lift it from their profile page.</small>
                     }
                 </div>
             </div>
         }
     </div>
 
-    <div class="session-card">
-        <h3>Request</h3>
-        @if (!string.IsNullOrWhiteSpace(t.Request.Description))
-        {
-            <p>@t.Request.Description</p>
-        }
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Subject</dt>
-            <dd class="col-sm-9">@string.Join(", ", t.Request.Subjects.Select(s => s.Subject.Name))</dd>
-            <dt class="col-sm-3">Duration</dt>
-            <dd class="col-sm-9">@t.Request.DurationValue @t.Request.DurationUnit</dd>
-            <dt class="col-sm-3">Modality</dt>
-            <dd class="col-sm-9">@t.Request.Modality &middot; @t.Request.Location</dd>
-            <dt class="col-sm-3">Budget</dt>
-            <dd class="col-sm-9">₱@t.Request.Budget.ToString("0.##")</dd>
-            <dt class="col-sm-3">Struggle level</dt>
-            <dd class="col-sm-9">@t.Request.StruggleLevel / 5</dd>
-            <dt class="col-sm-3">Schedule</dt>
-            <dd class="col-sm-9">
-                @string.Join(", ", ScheduleConflicts.GetDays(t.Request.ScheduleDaysMask))
-                @(t.Request.ScheduleStart?.ToString(@"hh\:mm") ?? "-") to @(t.Request.ScheduleEnd?.ToString(@"hh\:mm") ?? "-")
-            </dd>
-        </dl>
+    <!-- Request + session info -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="border rounded-4 p-4 h-100">
+                <h5>Request</h5>
+                @if (!string.IsNullOrWhiteSpace(t.Request.Description))
+                {
+                    <p>@t.Request.Description</p>
+                }
+                <dl class="row mb-0">
+                    <dt class="col-5 fw-normal text-muted">Subject</dt>
+                    <dd class="col-7 fw-semibold">@string.Join(", ", t.Request.Subjects.Select(s => s.Subject.Name))</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Duration</dt>
+                    <dd class="col-7 fw-semibold">@t.Request.DurationValue @t.Request.DurationUnit</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Modality</dt>
+                    <dd class="col-7 fw-semibold">@t.Request.Modality · @t.Request.Location</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Budget</dt>
+                    <dd class="col-7 fw-semibold">₱@t.Request.Budget.ToString("0.##")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Struggle level</dt>
+                    <dd class="col-7 fw-semibold">@t.Request.StruggleLevel / 5</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Schedule</dt>
+                    <dd class="col-7 fw-semibold">
+                        @string.Join(", ", ScheduleConflicts.GetDays(t.Request.ScheduleDaysMask))
+                        @(t.Request.ScheduleStart?.ToString(@"hh\:mm") ?? "-") to @(t.Request.ScheduleEnd?.ToString(@"hh\:mm") ?? "-")
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="border rounded-4 p-4 h-100">
+                <h5>Session</h5>
+                <dl class="row mb-0">
+                    <dt class="col-5 fw-normal text-muted">Fee</dt>
+                    <dd class="col-7 fw-semibold">₱@t.Fee.ToString("0.##") (down payment ₱@t.DownPayment.ToString("0.##"))</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Confirmed paid</dt>
+                    <dd class="col-7 fw-semibold">₱@t.TotalPaid.ToString("0.##")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Started</dt>
+                    <dd class="col-7 fw-semibold">@D(t.StartedAt)</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Ended</dt>
+                    <dd class="col-7 fw-semibold">@D(t.EndedAt)</dd>
+
+                    <dt class="col-5 fw-normal text-muted">End reason</dt>
+                    <dd class="col-7 fw-semibold">@(t.EndReason ?? "-")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Student's answer</dt>
+                    <dd class="col-7 fw-semibold">@(t.StudentOutcome?.ToString() ?? "-")@(string.IsNullOrEmpty(t.StudentReason) ? "" : $": {t.StudentReason}")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Tutor's answer</dt>
+                    <dd class="col-7 fw-semibold">@(t.TutorOutcome?.ToString() ?? "-")@(string.IsNullOrEmpty(t.TutorReason) ? "" : $": {t.TutorReason}")</dd>
+
+                    <dt class="col-5 fw-normal text-muted">Rating</dt>
+                    <dd class="col-7 fw-semibold">@(t.TutorRating == null ? "-" : $"{t.TutorRating} / 5")@(string.IsNullOrEmpty(t.RatingComment) ? "" : $": {t.RatingComment}")</dd>
+                </dl>
+            </div>
+        </div>
     </div>
 
-    <div class="session-card">
-        <h3>Session</h3>
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Fee</dt>
-            <dd class="col-sm-9">₱@t.Fee.ToString("0.##") (down payment ₱@t.DownPayment.ToString("0.##"))</dd>
-            <dt class="col-sm-3">Confirmed paid</dt>
-            <dd class="col-sm-9">₱@t.TotalPaid.ToString("0.##")</dd>
-            <dt class="col-sm-3">Started</dt>
-            <dd class="col-sm-9">@D(t.StartedAt)</dd>
-            <dt class="col-sm-3">Ended</dt>
-            <dd class="col-sm-9">@D(t.EndedAt)</dd>
-            <dt class="col-sm-3">End reason</dt>
-            <dd class="col-sm-9">@(t.EndReason ?? "-")</dd>
-            <dt class="col-sm-3">Student's answer</dt>
-            <dd class="col-sm-9">@(t.StudentOutcome?.ToString() ?? "-")@(string.IsNullOrEmpty(t.StudentReason) ? "" : $": {t.StudentReason}")</dd>
-            <dt class="col-sm-3">Tutor's answer</dt>
-            <dd class="col-sm-9">@(t.TutorOutcome?.ToString() ?? "-")@(string.IsNullOrEmpty(t.TutorReason) ? "" : $": {t.TutorReason}")</dd>
-            <dt class="col-sm-3">Rating</dt>
-            <dd class="col-sm-9">@(t.TutorRating == null ? "-" : $"{t.TutorRating} / 5")@(string.IsNullOrEmpty(t.RatingComment) ? "" : $": {t.RatingComment}")</dd>
-        </dl>
-    </div>
-
-    <div class="session-card table-responsive">
-        <h3>Payments</h3>
+    <!-- Payments -->
+    <div class="border rounded-4 p-4 table-responsive">
+        <h5>Payments</h5>
         @if (!t.Payments.Any())
         {
-            <p class="mb-0">No payments recorded.</p>
+            <p class="text-muted mb-0">No payments recorded.</p>
         }
         else
         {
             <table class="table align-middle mb-0">
-                <thead><tr><th>Type</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Sent</th><th></th></tr></thead>
+                <thead>
+                    <tr><th>Type</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Sent</th><th></th></tr>
+                </thead>
                 <tbody>
                     @foreach (var p in t.Payments.OrderBy(x => x.CreatedAt))
                     {
@@ -126,17 +173,32 @@
                             <td>@p.Method</td>
                             <td>@(p.Reference ?? "-")</td>
                             <td>
-                                @(p.IsConfirmed ? "Confirmed" : p.IsRejected ? "Rejected" : p.AwaitingVerification ? "Awaiting tutor" : "No proof yet")
-                                @if (p.IsRejected && p.RejectionReason != null)
+                                @if (p.IsConfirmed)
                                 {
-                                    <br /><small>@p.RejectionReason</small>
+                                    <span class="badge bg-success">Confirmed</span>
+                                }
+                                else if (p.IsRejected)
+                                {
+                                    <span class="badge bg-danger">Rejected</span>
+                                    @if (p.RejectionReason != null)
+                                    {
+                                        <br /><small class="text-muted">@p.RejectionReason</small>
+                                    }
+                                }
+                                else if (p.AwaitingVerification)
+                                {
+                                    <span class="badge bg-warning text-dark">Awaiting tutor</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">No proof yet</span>
                                 }
                             </td>
                             <td>@D(p.CreatedAt)</td>
-                            <td>
+                            <td class="text-end">
                                 @if (p.ProofPath != null)
                                 {
-                                    <a asp-action="Proof" asp-route-id="@p.Id" target="_blank">View proof</a>
+                                    <a asp-action="Proof" asp-route-id="@p.Id" target="_blank" class="white-button">View proof ↗</a>
                                 }
                             </td>
                         </tr>
@@ -146,17 +208,18 @@
         }
     </div>
 
-    <div class="session-card">
-        <h3>Materials</h3>
+    <!-- Materials -->
+    <div class="border rounded-4 p-4">
+        <h5>Materials</h5>
         @if (!Model.Materials.Any())
         {
-            <p class="mb-0">No materials shared.</p>
+            <p class="text-muted mb-0">No materials shared.</p>
         }
         @foreach (var m in Model.Materials)
         {
-            <div>
+            <div class="mb-2">
                 <a asp-action="Material" asp-route-id="@m.Id" target="_blank">@m.Title</a>
-                <small>(@m.FileName, @(m.FileSize / 1024) KB, @D(m.UploadedAt))</small>
+                <small class="text-muted">(@m.FileName, @(m.FileSize / 1024) KB, @D(m.UploadedAt))</small>
                 @if (!string.IsNullOrEmpty(m.Description))
                 {
                     <div><small>@m.Description</small></div>
@@ -167,12 +230,12 @@
 
     @if (ongoing)
     {
-        <div class="session-card">
-            <h3>End this session</h3>
-            <p>Use this when neither side closed it. Both users are notified.</p>
-            <form method="post" asp-action="End" asp-route-id="@t.Id" class="d-flex flex-wrap gap-2"
+        <div class="border rounded-4 p-4">
+            <h5>End this session</h5>
+            <p class="text-muted">Use this when neither side closed it. Both users are notified.</p>
+            <form method="post" asp-action="End" asp-route-id="@t.Id" class="d-flex flex-wrap gap-2 align-items-center"
                   onsubmit="return confirm('End this session for both users? This cannot be undone.');">
-                <select name="outcome" class="text-input" required>
+                <select name="outcome" class="form-select" style="max-width:200px" required>
                     <option value="">Outcome...</option>
                     @if (t.StartedAt != null)
                     {
@@ -180,8 +243,8 @@
                     }
                     <option value="@CloseOutcome.Incomplete">Incomplete</option>
                 </select>
-                <input name="reason" class="text-input flex-grow-1" maxlength="450" placeholder="Reason (required)" required />
-                <button class="btn btn-danger rounded-pill">End session</button>
+                <input name="reason" class="form-control flex-grow-1" style="width:auto" maxlength="450" placeholder="Reason (required)" required />
+                <button class="orange-button">End session</button>
             </form>
         </div>
     }
