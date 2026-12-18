@@ -1,5 +1,64 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@using PALearn.Models
+@model List<TutoringTransaction>
 @{
+    ViewData["Title"] = "Sessions";
+    ViewData["IsAdminSessions"] = true;
+    var filter = (string)ViewData["Filter"]!;
+    var now = DateTime.UtcNow;
 }
+
+<div class="admin-sessions-page">
+    <h1>Sessions</h1>
+
+    <ul class="nav gap-2">
+        <li class="nav-item"><a class="nav-link text-dark @(filter == "ongoing" ? "bg-blue" : "")" asp-action="Index" asp-route-filter="ongoing">Ongoing</a></li>
+        <li class="nav-item"><a class="nav-link text-dark @(filter == "all" ? "bg-blue" : "")" asp-action="Index" asp-route-filter="all">All</a></li>
+    </ul>
+
+    @if (!Model.Any())
+    {
+        <p>No sessions to show.</p>
+    }
+    else
+    {
+        <div class="session-card table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Request</th>
+                        <th>Student</th>
+                        <th>Tutor</th>
+                        <th>Status</th>
+                        <th>Open for</th>
+                        <th>Answers (S / T)</th>
+                        <th>Paid</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model)
+                    {
+                        var since = t.StartedAt ?? t.AcceptedAt;
+                        <tr>
+                            <td>@t.Request.Title</td>
+                            <td>@t.Student.FullName</td>
+                            <td>@t.Tutor.FullName</td>
+                            <td>
+                                <span class="badge rounded-pill text-black @(t.Status == TransactionStatus.Ongoing ? "bg-lorange" : t.Status == TransactionStatus.Completed ? "bg-lblue" : "bg-light border")">@t.Status</span>
+                                @if (t.Status == TransactionStatus.Ongoing && t.StartedAt == null)
+                                {
+                                    <br /><small>Awaiting upfront payment</small>
+                                }
+                            </td>
+                            <td>@(t.Status == TransactionStatus.Ongoing ? $"{(now - since).Days} day(s)" : "-")</td>
+                            <td>@(t.StudentOutcome?.ToString() ?? "-") / @(t.TutorOutcome?.ToString() ?? "-")</td>
+                            <td>₱@t.TotalPaid.ToString("0.##") / ₱@t.Fee.ToString("0.##")</td>
+                            <td class="text-end">
+                                <a class="view-btn" asp-action="Details" asp-route-id="@t.Id">View <i class="bi bi-arrow-right"></i></a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }

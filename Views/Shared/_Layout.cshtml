@@ -59,6 +59,9 @@
                                 <a class="nav-link text-dark @(ViewData["IsUsers"] is true ? "bg-blue" : "")" asp-controller="AdminUsers" asp-action="Index">Users</a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link text-dark @(ViewData["IsAdminSessions"] is true ? "bg-blue" : "")" asp-controller="AdminSessions" asp-action="Index">Sessions</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link text-dark @(ViewData["IsAdminTickets"] is true ? "bg-blue" : "")" asp-controller="AdminTickets" asp-action="Index">Support</a>
                             </li>
                         } 
