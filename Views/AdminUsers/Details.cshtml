@@ -2,14 +2,16 @@
 @using PALearn.Infrastructures
 @{
     var u = Model.User;
-    ViewData["Title"] = u.UserName;
+    var name = string.IsNullOrWhiteSpace(u.FullName) ? u.UserName : u.FullName;
+    ViewData["Title"] = name;
     var ph = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time"); // Philippines time
     string Fmt(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ph)
                                     .ToString("MMM d, yyyy · h:mm tt");
     var isAdmin = Model.Role.Contains("Admin");
+    ViewData["IsUsers"] = true;
 }
 
-<div class="user-details">
+<div class="admin-user-details-page">
     <a asp-action="Index" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter">&larr; Back to users</a>
 
     @if (TempData["Success"] != null)
@@ -26,7 +28,7 @@
         <img src="@Url.Content(Avatars.PathFor(u.AvatarKey))" alt="" width="110" height="110" class="rounded-circle" />
         <div class="flex-grow-1">
             <div class="d-flex align-items-center gap-2">
-                <h2 class="mb-0">@u.UserName</h2>
+                <h2 class="mb-0">@name</h2>
                 @if (Model.IsBanned)
                 {
                     <span class="badge rounded-pill bg-danger">Banned</span>
@@ -42,11 +44,11 @@
                     <span class="badge rounded-pill bg-warning text-dark">Pending</span>
                 }
             </div>
+            <div class="fw-semibold">@("@" + u.UserName)</div>
             <div class="text-muted">
                 @u.Email · Year @u.YearLevel · @u.Course @u.Section
             </div>
         </div>
-        @* Link to the user's public profile here once that page exists *@
     </div>
 
     <div class="row g-3">
@@ -86,7 +88,20 @@
 
             <div class="border rounded-4 p-4">
                 <h5>History and ratings</h5>
-                @* TODO: Completed / Incomplete / Rating / Complaints counts from your transaction, rating and ticket tables *@
+                <div class="row text-center my-2">
+                    <div class="col-4">
+                        <div class="h3 fw-bold mb-0">@Model.Profile.Completed</div>
+                        <div class="small text-muted">Completed</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h3 fw-bold mb-0">@Model.Profile.Incomplete</div>
+                        <div class="small text-muted">Incomplete</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="h3 fw-bold mb-0">@(Model.Profile.AverageRating?.ToString("0.0") ?? "-")</div>
+                        <div class="small text-muted">@Model.Profile.ReviewCount review@(Model.Profile.ReviewCount == 1 ? "" : "s")</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -105,7 +120,7 @@
                         <input type="hidden" name="id" value="@u.Id" />
                         <input type="hidden" name="search" value="@Model.Search" />
                         <input type="hidden" name="filter" value="@Model.Filter" />
-                        <button class="btn btn-outline-dark rounded-pill px-4">Unban account…</button>
+                        <button class="white-button">Unban account…</button>
                     </form>
                 </div>
             }
@@ -114,7 +129,7 @@
                 <div class="border rounded-4 p-4 mb-3">
                     <h5>Account status</h5>
                     <p class="text-muted">@(Model.IsTempLocked ? "Temporarily locked after failed logins." : "Active.")</p>
-                    <button class="btn btn-outline-danger rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#banModal">
+                    <button class="white-button" data-bs-toggle="modal" data-bs-target="#banModal">
                         Ban account…
                     </button>
                 </div>
@@ -126,6 +141,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Their profile, as other users see it -->
+    <partial name="_ProfileSection" model="Model.Profile" />
 </div>
 
 <!-- Ban modal -->
@@ -141,8 +159,8 @@
                 <textarea id="reason" name="reason" class="form-control" rows="3" maxlength="500" required></textarea>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                <button class="btn btn-danger">Ban</button>
+                <button type="button" class="white-button" data-bs-dismiss="modal">Cancel</button>
+                <button class="orange-button">Ban</button>
             </div>
         </form>
     </div>

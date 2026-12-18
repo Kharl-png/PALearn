@@ -30,6 +30,9 @@ public class SupportTicket
     public DateTime? ResolvedAt { get; set; }
 
     public ICollection<TicketAttachment> Attachments { get; set; } = new List<TicketAttachment>();
+
+    [StringLength(500)]
+    public string? AdminNote { get; set; }   // the admin's decision note, shown to the people involved
 }
 
 public class TicketAttachment

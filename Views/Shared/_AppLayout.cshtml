@@ -1,0 +1,15 @@
+﻿@{
+    Layout = "_Layout";
+}
+
+<div class="app-page">
+    @RenderBody()
+</div>
+
+<div class="app-page" style="padding-bottom: 140px;">
+    @RenderBody()
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

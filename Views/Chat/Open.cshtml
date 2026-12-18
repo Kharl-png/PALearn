@@ -1,0 +1,192 @@
+﻿@model PALearn.Models.ViewModels.ChatOpenViewModel
+@using PALearn.Infrastructures
+@{
+    Layout = "_AppLayout";
+    var o = Model.Other;
+    var name = string.IsNullOrWhiteSpace(o.FullName) ? o.UserName : o.FullName;
+    ViewData["Title"] = "Chat with " + name;
+    ViewData["IsChats"] = true;
+}
+
+<div class="chat-open-page">
+    <p><a asp-action="Index" class="text-dark">&larr; Back to chats</a></p>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="card chat-card">
+        <div class="d-flex align-items-center gap-3 p-3 border-bottom bg-white">
+            <img src="@Url.Content(Avatars.PathFor(o.AvatarKey))" alt="" width="44" height="44" class="rounded-circle border" />
+            <div class="flex-grow-1" style="min-width:0">
+                <div class="fw-bold text-dark">
+                    <a asp-controller="Profile" asp-action="Index" asp-route-id="@o.UserName" class="text-dark">@name</a>
+                </div>
+                <div class="small text-muted">@Model.Subtitle</div>
+            </div>
+            @if (Model.TransactionId != null)
+            {
+                <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionId"
+                   class="white-button btn-sm">View session</a>
+            }
+            <span class="badge rounded-pill text-bg-info">@Model.ExpiryNote</span>
+        </div>
+
+        <div id="messages" class="chat-messages">
+            @if (!Model.Messages.Any())
+            {
+                <p class="text-muted text-center my-auto">No messages yet. Say hi!</p>
+            }
+            @for (var i = 0; i < Model.Messages.Count; i++)
+            {
+                var m = Model.Messages[i];
+                var mine = m.SenderId == Model.MyId;
+                // same sender within 5 minutes = one group
+                var startsGroup = i == 0 || Model.Messages[i - 1].SenderId != m.SenderId
+                    || (m.SentAt - Model.Messages[i - 1].SentAt).TotalMinutes >= 5;
+                var endsGroup = i == Model.Messages.Count - 1 || Model.Messages[i + 1].SenderId != m.SenderId
+                    || (Model.Messages[i + 1].SentAt - m.SentAt).TotalMinutes >= 5;
+                <div class="chat-row @(mine ? "mine" : "theirs") @(startsGroup ? "" : "grouped")">
+                    @if (!mine && endsGroup)
+                    {
+                        <img class="chat-avatar rounded-circle border" src="@Url.Content(Avatars.PathFor(o.AvatarKey))" alt="" />
+                    }
+                    else if (!mine)
+                    {
+                        <span class="chat-avatar"></span>
+                    }
+                    <div class="chat-col">
+                        @if (startsGroup)
+                        {
+                            <span class="chat-name">@(mine ? "You" : name)</span>
+                        }
+                        <div class="chat-bubble" title="@m.SentAt.ToLocalTime().ToString("MMM d, h:mm tt")">
+                            @if (m.AttachmentPath != null)
+                            {
+                                var url = Url.Action("Attachment", new { id = m.Id });
+                                if (m.IsImage)
+                                {
+                                    <a href="@url" target="_blank"><img class="chat-image" src="@url" alt="@m.AttachmentName" /></a>
+                                }
+                                else
+                                {
+                                    <a class="chat-file" href="@url">
+                                        <span aria-hidden="true">📄</span>
+                                        <span>@m.AttachmentName<small>@(((m.AttachmentSize ?? 0) / 1024.0 / 1024.0).ToString("0.0")) MB</small></span>
+                                    </a>
+                                }
+                            }
+                            @if (!string.IsNullOrEmpty(m.Content))
+                            {
+                                <div class="chat-text">@m.Content</div>
+                            }
+                        </div>
+                        @if (endsGroup)
+                        {
+                            <time class="chat-time">@m.SentAt.ToLocalTime().ToString("MMM d, h:mm tt")</time>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="p-3 border-top bg-white">
+            @if (Model.IsClosed)
+            {
+                <p class="text-muted text-center mb-0">This chat has expired. Start a new one from the person's profile.</p>
+            }
+            else
+            {
+                <form id="send-form" asp-action="Send" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    <div id="file-chip" class="chat-chip" hidden>
+                        <span id="file-name"></span>
+                        <button type="button" id="file-remove" class="btn-close" aria-label="Remove file"></button>
+                    </div>
+                    <div id="file-error" class="text-danger small mb-2" role="alert"></div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <label class="chat-attach" title="Attach a file">
+                            📎
+                            <input id="file" type="file" name="file" class="visually-hidden"
+                                   accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.pptx" aria-label="Attach a file" />
+                        </label>
+                        <input id="content" name="content" class="form-control rounded-pill px-3" placeholder="Write a message..."
+                               maxlength="2000" autocomplete="off" autofocus />
+                        <button type="submit" class="orange-button">Send</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const box = document.getElementById('messages');
+            if (!box) return;
+
+            const toBottom = () => { box.scrollTop = box.scrollHeight; };
+            toBottom();
+            window.addEventListener('load', toBottom);   // again once images have loaded
+
+            // check for new messages every 3 seconds
+            let stick = true;   // follow new messages unless the user scrolled up
+            box.addEventListener('scroll', () => { stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80; });
+            box.addEventListener('load', () => { if (stick) toBottom(); }, true);   // new images
+
+            const refresh = async () => {
+                try {
+                    if (!document.hidden) {
+                        const res = await fetch(location.href, { cache: 'no-store' });
+                        const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+                        const fresh = page.getElementById('messages');
+                        if (res.ok && fresh && fresh.innerHTML.trim() !== box.innerHTML.trim()) {
+                            const follow = stick;
+                            box.innerHTML = fresh.innerHTML;
+                            if (follow) toBottom();
+                        }
+                    }
+                } catch { /* offline for a moment, try again next time */ }
+                setTimeout(refresh, 3000);
+            };
+            setTimeout(refresh, 3000);
+
+            // sending and attaching (not on the page if the chat has expired)
+            const form = document.getElementById('send-form');
+            const file = document.getElementById('file');
+            const content = document.getElementById('content');
+            const chip = document.getElementById('file-chip');
+            const fileName = document.getElementById('file-name');
+            const remove = document.getElementById('file-remove');
+            const error = document.getElementById('file-error');
+            const send = document.querySelector('#send-form [type=submit]');
+            if (!form || !chip || !fileName || !remove || !error) return;
+            if (!(file instanceof HTMLInputElement) || !(content instanceof HTMLInputElement)) return;
+            if (!(send instanceof HTMLButtonElement)) return;
+
+            const update = () => {
+                const picked = file.files?.[0];
+                chip.hidden = !picked;
+                fileName.textContent = picked ? picked.name : '';
+            };
+
+            file.addEventListener('change', () => {
+                error.textContent = '';
+                const picked = file.files?.[0];
+                if (picked && picked.size > 10 * 1024 * 1024) {
+                    error.textContent = 'The file cannot be larger than 10 MB.';
+                    file.value = '';
+                }
+                update();
+            });
+
+            remove.addEventListener('click', () => { file.value = ''; update(); });
+
+            form.addEventListener('submit', e => {
+                if (!file.files?.length && !content.value.trim()) e.preventDefault();
+                else send.disabled = true;   // no double sends
+            });
+        })();
+    </script>
+}

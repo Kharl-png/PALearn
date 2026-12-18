@@ -1,0 +1,52 @@
+﻿@model IEnumerable<PALearn.Models.ViewModels.ChatListItem>
+@using PALearn.Infrastructures
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Chats";
+    ViewData["IsChats"] = true;
+    var searchError = TempData["SearchError"] as string;
+}
+
+<div class="chat-list-page">
+    <h1 class="fw-bold mb-3">Chats</h1>
+
+    @* TEMP: remove once the real Chat buttons exist *@
+    <form asp-controller="Chat" asp-action="Start" method="post" class="mb-3" style="max-width:420px">
+        <div class="d-flex gap-2">
+            <input name="username" class="form-control @(searchError != null ? "is-invalid" : "")"
+                   value="@TempData["SearchTerm"]" placeholder="Username to chat with" required />
+            <button type="submit" class="orange-button">Start chat</button>
+        </div>
+        @if (searchError != null)
+        {
+            <div class="text-danger small mt-1" role="alert">@searchError</div>
+        }
+    </form>
+
+    @if (!Model.Any())
+    {
+        <p class="text-muted">No chats yet. Use the Chat button on an applicant or a profile to start one.</p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-2">
+            @foreach (var c in Model)
+            {
+                var name = string.IsNullOrWhiteSpace(c.Other.FullName) ? c.Other.UserName : c.Other.FullName;
+                <div class="card">
+                    <div class="p-3 d-flex align-items-center gap-3">
+                        <img src="@Url.Content(Avatars.PathFor(c.Other.AvatarKey))" alt="" width="48" height="48" class="rounded-circle border" />
+                        <div class="flex-grow-1" style="min-width:0">
+                            <div class="fw-bold text-dark">@name <span class="small text-muted fw-normal">· @c.Subtitle</span></div>
+                            <div class="text-muted small text-truncate">@(c.LastMessage ?? "No messages yet")</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted mb-1">@c.ExpiryNote</div>
+                            <a asp-action="Open" asp-route-id="@c.ConversationId" class="orange-button d-inline-block">Open</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

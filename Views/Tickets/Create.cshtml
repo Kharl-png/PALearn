@@ -1,0 +1,92 @@
+﻿@model PALearn.Models.ViewModels.TicketFormViewModel
+@{
+    ViewData["Title"] = Model.IsGeneralSupport ? "Contact support" : "File a report";
+    ViewData["HideFooter"] = true;
+    ViewData["IsTickets"] = true;
+}
+
+<div class="ticket-create-page">
+    <div style="max-width:760px">
+        <div class="d-flex flex-row-reverse flex-wrap align-items-end justify-content-between mb-3 gap-5">
+            <img src="@Url.Content("~/assets/findtutor/FindTutor.webp")" style="height: 120px" />
+            <h1 class="fw-bold">@(Model.IsGeneralSupport ? "Contact customer support" : "Tell us what happened")</h1>
+        </div>
+
+        <form asp-action="@(Model.IsGeneralSupport ? "CreateSupport" : "Create")" method="post" enctype="multipart/form-data">
+            <div class="card">
+                <div class="card-body p-4">
+                    @if (!Model.IsGeneralSupport)
+                    {
+                        <input type="hidden" asp-for="TransactionId" />
+                        <input type="hidden" asp-for="ReportedUsername" />
+                    }
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    @if (Model.IsGeneralSupport)
+                    {
+                        <p class="small text-muted">Send a question or request to the PALearn support team.</p>
+                    }
+                    else
+                    {
+                        <p class="small text-muted">
+                            Reporting <strong>@Model.OtherName</strong>@(Model.Receipt != null ? " · session " + Model.Receipt : "")
+                        </p>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold">@(Model.IsGeneralSupport ? "Subject" : "Title")</label>
+                        <input asp-for="Title" class="form-control" maxlength="150"
+                               placeholder="@(Model.IsGeneralSupport ? "How can we help?" : "Complaint about " + Model.OtherName)" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold">@(Model.IsGeneralSupport ? "How can we help?" : "What happened?")</label>
+                        <textarea asp-for="Description" rows="6" class="form-control"
+                                  placeholder="@(Model.IsGeneralSupport ? "Describe your question or request and include any details that may help us." : "What happened, when, and anything that would help the admin understand. Stick to facts.")"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Images" class="form-label fw-semibold">Screenshots (optional)</label>
+                        <input asp-for="Images" type="file" class="form-control" multiple
+                               accept=".jpg,.jpeg,.png,.webp" />
+                        <div class="form-text">Up to 5 images (JPG, PNG, WebP), 5 MB each. Only you and the admin can see them.</div>
+                        <span asp-validation-for="Images" class="text-danger small"></span>
+                    </div>
+
+                    @if (!Model.IsGeneralSupport && Model.TransactionId != null)
+                    {
+                        <p class="small text-muted mt-3 mb-0">
+                            This report is linked to your session, so the admin can see its payments and rating.
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="orange-button">@(Model.IsGeneralSupport ? "Send support request" : "Send report")</button>
+                @if (Model.IsGeneralSupport)
+                {
+                    <a asp-action="Index" class="btn btn-link text-dark fw-semibold">Cancel</a>
+                }
+                else if (Model.TransactionId != null)
+                {
+                    <a asp-controller="Transactions" asp-action="Details" asp-route-id="@Model.TransactionId"
+                       class="btn btn-link text-dark fw-semibold">Cancel</a>
+                }
+                else
+                {
+                    <a asp-controller="Profile" asp-action="Index" asp-route-id="@Model.ReportedUsername"
+                       class="btn btn-link text-dark fw-semibold">Cancel</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

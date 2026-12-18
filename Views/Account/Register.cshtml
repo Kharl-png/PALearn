@@ -12,7 +12,7 @@
                     <div asp-validation-summary="ModelOnly" style="color: red;"></div>
 
                     <div class="field">
-                        <h4>Name:</h4>
+                        <h4>Username:</h4>
                         <input asp-for="UserName" class="text-input" />
                         <span asp-validation-for="UserName" style="color: red;"></span>
                     </div>
@@ -22,7 +22,7 @@
                         <span asp-validation-for="FullName" style="color: red;"></span>
                     </div>
                     <div class="field">
-                        <h4>PUP webmail:</h4>
+                        <h4>Email:</h4>
                         <input asp-for="Email" class="text-input" />
                         <span asp-validation-for="Email" style="color: red;"></span>
                     </div>
@@ -128,7 +128,7 @@
         </div>
         <div class="col-12 col-md-6 right-cell">
             <h2>Three steps to your first session</h2>
-            <div><span>1</span>Sign up with your PUP webmail</div>
+            <div><span>1</span>Sign up with your email address</div>
             <div><span>2</span>Post what you need help with</div>
             <div><span>3</span>Pick a tutor and start learning</div>
             <img src="@Url.Content("~/assets/account/RegisterArt.webp")" alt="PALearn" />

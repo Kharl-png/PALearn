@@ -45,4 +45,15 @@ public class TutoringTransaction
     public byte? TutorRating { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Closing: each person's own answer
+    public CloseOutcome? StudentOutcome { get; set; }
+    public CloseOutcome? TutorOutcome { get; set; }
+
+    [StringLength(500)] public string? StudentReason { get; set; }
+    [StringLength(500)] public string? TutorReason { get; set; }
+
+    [StringLength(500)] public string? RatingComment { get; set; }
+
+    public ICollection<TransactionPayment> Payments { get; set; } = new List<TransactionPayment>();
 }

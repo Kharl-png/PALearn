@@ -1,0 +1,21 @@
+﻿@* Method, reference and proof inputs, used by both payment forms *@
+<div class="col-md-6">
+    <label class="form-label small mb-1">Method</label>
+    <select name="method" class="form-select js-method" required>
+        <option value="">Choose...</option>
+        <option>GCash</option>
+        <option>Maya</option>
+        <option>Bank transfer</option>
+        <option>Cash</option>
+        <option>Other</option>
+    </select>
+</div>
+<div class="col-md-6">
+    <label class="form-label small mb-1">Reference no.</label>
+    <input name="reference" class="form-control js-reference" maxlength="100" placeholder="Required" required />
+</div>
+<div class="col-12">
+    <label class="form-label small mb-1">Proof of payment (JPG, PNG or WEBP, up to 5 MB)</label>
+    <input name="proof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" data-max-mb="5" required />
+    <div class="form-text">For cash, attach a photo of a signed receipt or the handover.</div>
+</div>

@@ -6,7 +6,7 @@
     var fileLabel = (string)ViewData["FileLabel"]!;
 }
 
-<section class="list">
+<section class="admin-verifications-page">
     <h1 class="mb-3">@ViewData["Title"]</h1>
 
     @if (TempData["Success"] != null)
@@ -34,11 +34,17 @@
         <div class="card mb-3" id="req-@item.Id">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-3">
-                    <img src="@Url.Content(Avatars.PathFor(a.AvatarKey))" alt="" width="56" height="56"
-                         class="rounded-circle flex-shrink-0" />
+                    <a asp-controller="AdminUsers" asp-action="Details" asp-route-id="@a.Id"
+                       class="flex-shrink-0">
+                        <img src="@Url.Content(Avatars.PathFor(a.AvatarKey))" alt="" width="56" height="56"
+                             class="rounded-circle" />
+                    </a>
 
                     <div class="flex-grow-1">
-                        <div class="fw-semibold">@a.UserName</div>
+                        <a asp-controller="AdminUsers" asp-action="Details" asp-route-id="@a.Id"
+                           class="fw-semibold text-decoration-none text-reset">
+                            @(string.IsNullOrWhiteSpace(a.FullName) ? a.UserName : a.FullName)
+                        </a>
                         <div class="text-muted small">@a.Email</div>
                         <div class="text-muted small">
                             @a.Course @a.YearLevel - @a.Section
@@ -71,7 +77,7 @@
                 else
                 {
                     <div class="small text-muted">
-                        @item.Status by @(item.ReviewedBy?.UserName ?? "unknown")
+                        @item.Status by @(item.ReviewedBy?.FullName ?? item.ReviewedBy?.UserName ?? "unknown")
                         on @(item.ReviewedAt?.ToLocalTime().ToString("MMM d, yyyy h:mm tt"))
                         @if (!string.IsNullOrEmpty(item.RejectionReason))
                         {

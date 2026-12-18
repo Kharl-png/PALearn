@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PALearn.Models.ViewModels;
 
-public class RegisterViewModel
+public partial class RegisterViewModel
 {
     [Required(ErrorMessage = "Please enter a username.")]
     [StringLength(30, MinimumLength = 3, ErrorMessage = "Username must be between 3 and 30 characters.")]
@@ -17,7 +17,7 @@ public class RegisterViewModel
     ErrorMessage = "Full name can only contain letters, spaces, periods, apostrophes, and hyphens.")]
     public string FullName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Please enter your PUP webmail.")]
+    [Required(ErrorMessage = "Please enter your email address.")]
     [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
     public string Email { get; set; } = string.Empty;
 

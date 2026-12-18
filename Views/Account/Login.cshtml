@@ -12,7 +12,7 @@
                     <div asp-validation-summary="ModelOnly"></div>
                     <div class="field">
                         <h4>Email: </h4>
-                        <input asp-for="Email" class="text-input" placeholder="e.g. juan.delacruz@iskolarngbayan.pup.edu.ph"/>
+                        <input asp-for="Email" class="text-input" placeholder="e.g. juan.delacruz@example.com"/>
                         <span asp-validation-for="Email"></span>
                     </div>
                     <div class="field">
@@ -23,12 +23,38 @@
                     <p><input asp-for="RememberMe" type="checkbox" style="margin-right: 5px"/>Keep me signed in on this device</p>
                     <button type="submit" class="orange-button">Log in</button>
                 </form>
-                <p>New to PALearn? <a asp-action="Register">Create an account</a></p>
+                <p class="m-0">New to PALearn? <a asp-action="Register">Create an account</a></p>
+                <p class="m-0">
+                    Haven't verified your email?
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#resend-modal">Resend verification</a>
+                </p>
             </div>
         </div>
         <div class="col-12 col-md-6 right-cell">
             <h2>Learn from a fellow PUPian</h2>
             <img src="@Url.Content("~/assets/account/LoginArt.webp")" alt="PALearn" />
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="resend-modal" tabindex="-1" aria-labelledby="resend-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="ResendConfirmation" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="resend-modal-title">Resend verification email</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="field">
+                        <h4>Email: </h4>
+                        <input type="email" name="email" class="text-input w-100" placeholder="Your email" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="orange-button">Resend confirmation email</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

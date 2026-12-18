@@ -1,0 +1,81 @@
+﻿@model PALearn.Models.ViewModels.BecomeTutorViewModel
+@using PALearn.Models
+@using PALearn.Models.ViewModels
+@{
+    ViewData["Title"] = "Apply as a Tutor";
+    var blocked = ViewData["Blocked"] as string;
+    var pending = ViewData["Pending"] as VerificationRequest;
+    var rejected = ViewData["Rejected"] as VerificationRequest;
+    ViewData["HideFooter"] = true;
+}
+@{
+    Layout = "_AppLayout";
+}
+
+<div class="tutor-verification-page">
+    <div style="max-width:900px">
+        <div class="d-flex flex-row-reverse flex-wrap align-items-end justify-content-between gap-5">
+            <img src="@Url.Content("~/assets/dashboard/ApplyNow.webp")" style="height: 120px" />
+            <h1 class="fw-bold">Share what you're great at</h1>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">@TempData["Success"]</div>
+        }
+
+        @if (blocked != null)
+        {
+            <div class="alert alert-warning">@blocked</div>
+        }
+        else if (pending != null)
+        {
+            <div class="alert alert-info">
+                Your application was submitted on @pending.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt") and is waiting for review.
+            </div>
+        }
+        else
+        {
+            @if (rejected != null)
+            {
+                <div class="alert alert-danger">
+                    <strong>Your last application was not approved.</strong>
+                    <div class="mt-1"><strong>Reason:</strong> @rejected.RejectionReason</div>
+                    <div class="mt-1">Fix the issue and submit again below.</div>
+                </div>
+            }
+
+            <form asp-action="Apply" method="post" enctype="multipart/form-data">
+                <div class="card">
+                    <div class="card-body p-4">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <label class="form-label fw-semibold small">Subjects you can teach</label>
+                        <div class="mb-1">
+                            <partial name="_SubjectPicker"
+                                     model="new SubjectPickerModel(Model.AllSubjects, Model.SelectedSubjectIds, nameof(Model.SelectedSubjectIds))" />
+                        </div>
+                        <span asp-validation-for="SelectedSubjectIds" class="text-danger small"></span>
+
+                        <div class="rounded-4 text-center p-4 mt-4"
+                             style="border:2px dashed #cfc9b8">
+                            <div class="fw-bold">Supporting file (optional)</div>
+                            <div class="text-muted small mb-3">Grades screenshot, certificate, or similar · PDF, JPG, PNG up to 5 MB</div>
+                            <input asp-for="SupportingFile" type="file" class="form-control mx-auto"
+                                   style="max-width:380px" accept=".jpg,.jpeg,.png,.pdf" />
+                            <span asp-validation-for="SupportingFile" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="orange-button mt-3">
+                    @(rejected != null ? "Update and resubmit" : "Submit application")
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/subject-picker.js" asp-append-version="true"></script>
+}

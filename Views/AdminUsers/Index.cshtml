@@ -7,8 +7,9 @@
     var filter = (string)ViewData["Filter"]!;
     var banThreshold = (DateTimeOffset)ViewData["BanThreshold"]!;
     var pending = (HashSet<string>)ViewData["Pending"]!;
+    ViewData["IsUsers"] = true;
 }
-<div class="users">
+<div class="admin-users-page">
     <h1>Manage Users</h1>
 
     @if (TempData["Success"] != null)
@@ -21,7 +22,7 @@
     }
 
     <form method="get" class="mb-3 d-flex gap-2">
-        <input name="search" value="@search" class="form-control" placeholder="Search username or email" />
+        <input name="search" value="@search" class="form-control" placeholder="Search name, username or email" />
         <select name="filter" class="form-select" style="max-width:160px">
             <option value="all" selected="@(filter == "all")">All</option>
             <option value="active" selected="@(filter == "active")">Active</option>
@@ -46,12 +47,14 @@
                 var isBanned = u.LockoutEnd != null && u.LockoutEnd > banThreshold;
                 var isTempLocked = !isBanned && u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow;
                 var role = roles.TryGetValue(u.Id, out var r) ? r : "-";
+                var fullName = string.IsNullOrWhiteSpace(u.FullName) ? u.UserName : u.FullName;
                 <tr>
                     <td class="d-flex align-content-center">
                         <img src="@Url.Content(Avatars.PathFor(u.AvatarKey))" alt="" width="56" height="56" class="rounded-circle flex-shrink-0 me-3 ms-1" />
-                        <div class="d-flex flex-column">
-                            <strong>@u.UserName</strong>
-                            <p>@u.Email</p>
+                        <div class="d-flex flex-column justify-content-center">
+                            <strong class="fs-5 text-black">@fullName</strong>
+                            <span>@("@" + u.UserName)</span>
+                            <small class="text-muted">@u.Email</small>
                         </div>
                     </td>
                     <td>@role</td>

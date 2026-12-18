@@ -1,0 +1,30 @@
+﻿@model PALearn.Models.ViewModels.ApplicantViewModel
+
+<div id="accept-@Model.ApplicationId" class="d-none rounded-3 p-3 mt-3 bg-info-subtle">
+    <p class="small mb-3">
+        Agree on the fee with @Model.UserName first. Accepting creates a receipt
+        and declines the other applicants.
+    </p>
+    <form asp-action="AcceptApplicant" method="post">
+        <input type="hidden" asp-for="AcceptForm.RequestId" id="request-@Model.ApplicationId" />
+        <input type="hidden" asp-for="AcceptForm.ApplicationId" id="application-@Model.ApplicationId" />
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="AcceptForm.Fee" for="fee-@Model.ApplicationId" class="form-label fw-semibold small"></label>
+                <input asp-for="AcceptForm.Fee" asp-format="{0:0.##}" id="fee-@Model.ApplicationId"
+                       type="number" step="0.01" min="0.01" required class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="AcceptForm.DownPayment" for="down-@Model.ApplicationId" class="form-label fw-semibold small"></label>
+                <input asp-for="AcceptForm.DownPayment" asp-format="{0:0.##}" id="down-@Model.ApplicationId"
+                       type="number" step="0.01" min="0" required class="form-control" />
+            </div>
+        </div>
+
+        <button type="submit" class="orange-button" data-name="@Model.UserName"
+                onclick="return confirm('Accept ' + this.dataset.name + ' as your tutor?');">
+            Accept @Model.UserName as tutor
+        </button>
+    </form>
+</div>

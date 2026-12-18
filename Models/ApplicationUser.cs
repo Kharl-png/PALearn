@@ -32,9 +32,17 @@ public class ApplicationUser : IdentityUser
     [MaxLength(32)]
     public string AvatarKey { get; set; } = Avatars.Default;
 
+    // Tutor links (stored already normalized: https://...)
+    [MaxLength(200)] public string? LinkedInUrl { get; set; }
+    [MaxLength(200)] public string? FacebookUrl { get; set; }
+    [MaxLength(200)] public string? GitHubUrl { get; set; }
+    [MaxLength(200)] public string? WebsiteUrl { get; set; }
+
     public bool IsVerified { get; set; }                 // admin approves COR / ID
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? TermsAcceptedAt { get; set; }       // proof of the agreement checkbox
 
     public ICollection<UserSubject> PreferredSubjects { get; set; } = new List<UserSubject>();
+    public ICollection<UserSkill> Skills { get; set; } = new List<UserSkill>();
+    public ICollection<TutorAvailability> Availability { get; set; } = new List<TutorAvailability>();
 }

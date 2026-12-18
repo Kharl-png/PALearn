@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Models;
+using PALearn.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +23,10 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.AddHostedService<ChatCleanupService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<AdminModerationService>();
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.ConfigureApplicationCookie(options =>
     {
         options.LoginPath = "/Account/Login";
@@ -29,6 +34,14 @@ builder.Services.ConfigureApplicationCookie(options =>
     });
 builder.Services.Configure<SecurityStampValidatorOptions>(o =>
     o.ValidationInterval = TimeSpan.Zero);
+
+builder.Services.AddScoped<IAccountTypeResolver, AccountTypeResolver>();
+builder.Services.AddScoped<IVerificationService, VerificationService>();
+builder.Services.AddScoped<IFileValidator, FileExtensionValidator>();
+builder.Services.AddScoped<IFileValidator, FileSizeValidator>();
+builder.Services.AddScoped<IScheduleConflictService, ScheduleConflictService>();
+builder.Services.AddScoped<ITutoringRequestService, TutoringRequestService>();
+builder.Services.AddScoped<ITutorApplicantService, TutorApplicantService>();
 
 var app = builder.Build();
 

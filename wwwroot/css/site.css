@@ -5,6 +5,8 @@
     --background-color: #FBF9F4;
     --off-white-stroke: #E9E4DA;
     --grey-text: #6B6B6B;
+    --light-orange: #fce4b7;
+    --light-blue: #BFE4F6;
 }
 
 html, body {
@@ -103,40 +105,55 @@ html {
 .no-text-decor {
     text-decoration: none;
 }
-
 .orange-text {
     color: var(--primary-color);
 }
-
 .blue-text {
     color: var(--secondary-color);
+}
+.dark-orange-text {
+    color: var(--dark-orange);
 }
 
 .orange-button {
     padding: 12px 24px !important;
     background-color: var(--primary-color);
     border: solid black 3px;
-    border-radius: 1.75rem;
+    border-radius: 100rem;
     font-weight: 600;
     color: black;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
-
 .orange-stroke-button {
     padding: 12px 24px !important;
     border: solid var(--primary-color) 3px;
-    border-radius: 1.75rem;
+    border-radius: 100rem;
     font-weight: 600;
     color: var(--dark-orange);
     background: none;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
-
 .white-button {
     padding: 12px 24px !important;
     background-color: #fff;
     border: solid black 3px;
-    border-radius: 1.75rem;
+    border-radius: 100rem;
     font-weight: 600;
     color: black;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.bg-blue {
+    background-color: var(--secondary-color);
+}
+.bg-lblue {
+    background-color: var(--light-blue);
+}
+.bg-lorange {
+    background-color: var(--light-orange);
 }
 
 /* ---------- PAGE LAYOUT ---------- */
@@ -150,15 +167,13 @@ html {
 }
 
 .container-fluid, .footer .container {
-    padding-left: 7.5vw;
-    padding-right: 7.5vw;
+    padding-left: 7vw;
+    padding-right: 7vw;
     font-size: 1rem;
-    gap: 10px;
 }
 
 .navbar-nav {
     align-items: center;
-    gap: 10px;
 }
 
 .nav-title {
@@ -166,9 +181,33 @@ html {
     font-size: 2rem;
     font-weight: 800;
 }
+.nav-link {
+    padding: 0.75rem !important;
+    border-radius: 100rem;
+}
 
 .login-partial-nav {
     font-weight: 600;
+    color: black;
+}
+
+.login-partial-nav .logged-in a {
+    text-decoration: none;
+    padding: 0.25rem;
+    border: solid #E9E4DA 3px;
+    border-radius: 100rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    color: black;
+}
+.login-partial-nav .logged-in img {
+    height: 2.5rem;
+    border: solid 3px black;
+    border-radius: 50%;
+}
+.login-partial-nav .logged-in span {
+    margin: 0 0.75rem;
 }
 
 .footer .container {
@@ -188,6 +227,104 @@ footer {
     color: black;
 }
 
+.notif-bell {
+    position: relative;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 3px solid var(--off-white-stroke);
+    background: none;
+    color: black;
+    font-size: 1.25rem;
+}
+
+.notif-bell:focus-visible {
+    outline: 2px solid var(--secondary-color);
+    outline-offset: 2px;
+}
+
+.notif-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 1.35rem;
+    padding: 0 .3rem;
+    border: 2px solid black;
+    border-radius: 100rem;
+    background: var(--primary-color);
+    font-size: .7rem;
+    font-weight: 700;
+}
+
+.navbar .notif-menu {
+    width: 23rem;
+    margin-top: .75rem;
+    padding: 0;
+    overflow: hidden;
+    border: 3px solid black;
+    border-radius: 18px;
+}
+
+.notif-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid var(--off-white-stroke);
+}
+
+.notif-list {
+    display: flex;
+    flex-direction: column;
+    max-height: min(26rem, 70vh);
+    overflow-y: auto;
+    padding: 8px;
+    gap: 8px;
+}
+
+.notif-item {
+    display: flex;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    color: var(--grey-text);
+    font-weight: 400;
+}
+
+.notif-item i {
+    font-size: 1.25rem;
+    color: var(--dark-orange);
+}
+
+.notif-item small, .notif-text {
+    display: block;
+}
+
+.notif-item:hover, .notif-item:focus-visible {
+    background: var(--background-color);
+}
+
+.notif-item.unread {
+    background: var(--light-orange);
+    color: black;
+    font-weight: 600;
+}
+
+.notif-empty {
+    padding: 1.5rem 1rem;
+    margin: 0;
+}
+
+@media (max-width: 575px) {
+    .navbar .notif-menu {
+        position: fixed;
+        top: 5rem;
+        left: .5rem;
+        right: .5rem;
+        width: auto;
+        margin: 0;
+    }
+}
+
 /* ---------- INDEX PAGE ---------- */
 /* Section 1 */
 .index .section1 {
@@ -195,7 +332,7 @@ footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12vh 7.5vw;
+    padding: 12vh 7vw;
 }
 
 .index .section1 h1 {
@@ -263,7 +400,7 @@ footer {
 
 /* Section 2 */
 .index .section2 {
-    padding: 7.5vh 7.5vw;
+    padding: 7.5vh 7vw;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -304,7 +441,7 @@ footer {
 
 /* Section 3 */
 .index .section3 {
-    padding: 0 7.5vw 7.5vh;
+    padding: 0 7vw 7.5vh;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -323,25 +460,24 @@ footer {
     flex-direction: column;
     width: 25vw;
     min-width: 300px;
-    max-height: 21rem;
     border-radius: 25px;
     border: solid var(--off-white-stroke) 2px;
     padding: 15px;
     gap: 10px;
 }
 
-    .index .section3 .item img {
-        width: 100%;
-        border-radius: 10px;
-    }
+.index .section3 .item img {
+    width: 100%;
+    border-radius: 10px;
+}
 
-    .index .section3 .item p {
-        color: var(--grey-text);
-    }
+.index .section3 .item p {
+    color: var(--grey-text);
+}
 
 /* Section 4 */
 .index .section4 {
-    padding: 0 7.5vw 7.5vh;
+    padding: 0 7vw 7.5vh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -372,9 +508,9 @@ footer {
     gap: 10px;
 }
 
-    .index .section4 .right-cell img {
-        width: 90%;
-    }
+.index .section4 .right-cell img {
+    width: 90%;
+}
 
 .index .section4 .left-cell p {
     margin: 0;
@@ -388,7 +524,7 @@ footer {
 
 /* Section 5 */
 .index .section5 {
-    padding: 0 7.5vw 7.5vh;
+    padding: 0 7vw 7.5vh;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -411,7 +547,6 @@ footer {
     flex-direction: column;
     width: 14vw;
     min-width: 130px;
-    max-height: 21rem;
     gap: 10px;
 }
 
@@ -428,7 +563,7 @@ footer {
 
 /* Section 6 */
 .index .section6 {
-    padding: 0 7.5vw 20vh;
+    padding: 0 7vw 20vh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -634,23 +769,22 @@ footer {
 
 /* ---------- SUBJECTS PAGE ---------- */
 .subjects-page, .subjects-page-edit, .subjects-page-create {
-    padding: 12vh 7.5vw;
+    padding: 12vh 7vw;
 }
 
 /* ---------- VERIFICATION PAGE ---------- */
-/* List */
-.list {
-    padding: 12vh 7.5vw;
+.admin-verifications-page {
+    padding: 12vh 7vw;
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
 
-.list .nav {
+.admin-verifications-page .nav {
     gap: 10px;
 }
 
-.list .reject-group {
+.admin-verifications-page .reject-group {
     display: flex;
     width: 100%;
     border-radius: 1.75rem;
@@ -658,21 +792,372 @@ footer {
     overflow: hidden;
 }
 
-.list .reject-group .orange-stroke-button {
+.admin-verifications-page .reject-group .orange-stroke-button {
     border-radius: 0 1.75rem 1.75rem 0;
 }
-.list .reject-group input {
+.admin-verifications-page .reject-group input {
     border-radius: 1.75rem 0 0 1.75rem !important;
 }
 
 /* ---------- USERS PAGE ---------- */
-.users {
-    padding: 12vh 7.5vw;
+.admin-users-page {
+    padding: 12vh 7vw;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
-.user-details {
-    padding: 12vh 7.5vw;
+.admin-user-details-page {
+    padding: 12vh 7vw;
+}
+
+/* ---------- STUDENT DASHBOARD ---------- */
+.student-dashboard {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- REQUEST ---------- */
+.create-request, .my-requests-page {
+    padding: 6rem 7.5rem 1rem;
+}
+.create-request {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---------- TUTOR VERIFICATION ----------*/
+.tutor-verification-page {
+    padding: 6rem 7.5rem 1rem;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tutor-verification-page .btn-check:checked + .white-button,
+.tutor-verification-page .btn-check:active + .white-button,
+.tutor-verification-page .btn-check:checked + .white-button:hover,
+.tutor-verification-page .btn-check:active + .white-button:hover {
+    background-color: var(--secondary-color);
+    border-color: var(--secondary-color);
+    color: #212529;
+}
+
+/* ---------- ADMIN DASHBOARD ---------- */
+.admin-dash {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- CHAT LIST PAGE ---------- */
+.chat-list-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- CHAT OPEN PAGE ---------- */
+.chat-open-page {
+    padding: 6rem 7vw 1rem;
+}
+
+.chat-card {
+    border: 2px solid black;
+    border-radius: 24px;
+    overflow: hidden;
+}
+
+.chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 60vh;
+    overflow-y: auto;
+    padding: 1.25rem;
+    background: var(--background-color);
+}
+
+.chat-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+    .chat-row.mine {
+        align-items: flex-end;
+    }
+
+.chat-bubble {
+    max-width: min(75%, 36rem);
+    padding: 0.7rem 1.1rem;
+    background: white;
+    border: 1px solid var(--off-white-stroke);
+    border-radius: 20px 20px 20px 4px;
+    color: black;
+    font-size: 1.05rem;
+    line-height: 1.45;
+}
+
+.mine .chat-bubble {
+    background: var(--light-orange);
+    border-color: var(--primary-color);
+    border-radius: 20px 20px 4px 20px;
+}
+
+/* pre-wrap lives ONLY here, so Razor indentation isn't displayed */
+.chat-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chat-time {
+    font-size: 0.75rem;
+    margin-top: 0.2rem;
+    padding: 0 0.4rem;
+}
+
+.chat-image {
+    display: block;
+    max-width: 100%;
+    max-height: 18rem;
+    border-radius: 12px;
+}
+
+.chat-file {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    color: black;
+    overflow-wrap: anywhere;
+}
+
+    .chat-file small {
+        display: block;
+        color: var(--grey-text);
+        font-weight: 400;
+    }
+
+.chat-image + .chat-text, a + .chat-text {
+    margin-top: 0.5rem;
+}
+
+.chat-attach {
+    cursor: pointer;
+    font-size: 1.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 50%;
+    border: 2px solid var(--off-white-stroke);
+}
+
+    .chat-attach:focus-within {
+        outline: 2px solid var(--secondary-color);
+    }
+
+.chat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 100%;
+    margin-bottom: 0.5rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 100rem;
+    background: var(--light-blue);
+    color: black;
+    overflow-wrap: anywhere;
+}
+
+    .chat-chip[hidden] {
+        display: none;
+    }
+
+/* ---------- PROFILE PAGE ---------- */
+.profile-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- PROFILE EDIT PAGE ---------- */
+.profile-edit-page {
+    padding: 6rem 7vw 1rem;
+}
+
+.profile-edit-page .avatar-choice {
+    padding: 0.25rem !important;
+    border-radius: 50%;
+}
+
+.profile-edit-page .avatar-choice:not(.border-dark) {
+    border-color: transparent;
+}
+
+.profile-edit-page .btn-check:checked + .white-button {
+    background-color: var(--secondary-color);
+}
+
+/* ---------- BROWSE REQUESTS PAGE ---------- */
+.browse-requests-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- BROWSE REQUEST DETAILS PAGE ---------- */
+.browse-request-details-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- MY APPLICATIONS PAGE ---------- */
+.my-applications-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TRANSACTIONS PAGE ---------- */
+.transactions-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TRANSACTION DETAILS PAGE ---------- */
+.transaction-details-page {
+    padding: 6rem 7vw 1rem;
+}
+
+.transaction-details-page .btn-check:checked + .white-button {
+    background-color: var(--secondary-color);
+}
+
+.transaction-details-page .btn-check:checked + .rating-choice {
+    background-color: var(--primary-color);
+}
+
+/* ---------- REQUEST DETAILS PAGE ---------- */
+.request-details-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- REQUEST EDIT PAGE ---------- */
+.request-edit-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TUTOR DIRECTORY PAGE ---------- */
+.tutor-directory-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- REGISTER CONFIRMATION PAGE ---------- */
+.register-confirmation-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- HOME PRIVACY PAGE ---------- */
+.home-privacy-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- LEGAL PRIVACY PAGE ---------- */
+.legal-privacy-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- LEGAL TERMS PAGE ---------- */
+.legal-terms-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- ERROR PAGE ---------- */
+.error-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- ADMIN TICKETS PAGE ---------- */
+.admin-tickets-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- ADMIN TICKETS INDEX PAGE ---------- */
+.admin-tickets-index-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TICKET HISTORY PAGE ---------- */
+.ticket-history-page {
+    padding: 6rem 7vw 1rem;
+}
+
+/* ---------- TICKET CREATE PAGE ---------- */
+.ticket-create-page {
+    padding: 6rem 7vw 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+/* chat names and avatars */
+.chat-row, .chat-row.mine {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+    .chat-row.mine {
+        justify-content: flex-end;
+    }
+
+.chat-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: min(75%, 36rem);
+    min-width: 0;
+}
+
+.mine .chat-col {
+    align-items: flex-end;
+}
+
+.chat-col .chat-bubble {
+    max-width: 100%;
+}
+
+.chat-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0 0.4rem;
+    margin-bottom: 0.15rem;
+}
+
+.chat-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    margin-bottom: 1.3rem;
+}
+
+.chat-row.grouped {
+    margin-top: -0.55rem;
+}
+
+/* ---------- ADMIN SESSIONS ---------- */
+.admin-sessions-page, .admin-session-details-page {
+    padding: 12vh 7vw;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ---------- COMPACT TABLE BUTTON ---------- */
+.view-btn {
+    display: inline-block;
+    padding: 4px 16px;
+    border: 2px solid var(--primary-color);
+    border-radius: 100rem;
+    background: none;
+    color: var(--dark-orange);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+}
+
+.view-btn:hover {
+    background-color: var(--light-orange);
+    color: var(--dark-orange);
 }

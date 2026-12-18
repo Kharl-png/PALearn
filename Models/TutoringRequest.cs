@@ -40,6 +40,11 @@ public class TutoringRequest
     [Range(1, 5, ErrorMessage = "Struggle level must be between 1 and 5.")]
     public int StruggleLevel { get; set; }
 
+    [Range(0, 127)]
+    public int ScheduleDaysMask { get; set; }
+    public TimeSpan? ScheduleStart { get; set; }
+    public TimeSpan? ScheduleEnd { get; set; }
+
     public RequestStatus Status { get; set; } = RequestStatus.Open;
     public bool IsArchived { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

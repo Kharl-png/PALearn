@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Models;
+using PALearn.Services;
 
 namespace PALearn.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
 public class AdminVerificationsController(
     ApplicationDbContext db,
+    NotificationService notifications,
     UserManager<ApplicationUser> userManager,
     IWebHostEnvironment env) : Controller
 {
@@ -85,7 +87,8 @@ public class AdminVerificationsController(
         request.RejectionReason = null;
         request.ReviewedById = userManager.GetUserId(User);
         request.ReviewedAt = DateTime.UtcNow;
-        request.Applicant.IsVerified = true;
+        if (request.Type != VerificationType.TutorCredential)
+            request.Applicant.IsVerified = true;
 
         await db.SaveChangesAsync();
 
@@ -95,6 +98,11 @@ public class AdminVerificationsController(
         {
             await userManager.AddToRoleAsync(request.Applicant, Roles.Tutor);
         }
+
+        if (request.Type == VerificationType.TutorCredential)
+            await notifications.NotifyAsync(request.ApplicantId, NotificationType.Verification,
+                "Your tutor application was approved. You can now find requests.",
+                Url.Action("Index", "BrowseRequests")!);
 
         TempData["Success"] = $"{request.Applicant.UserName} was approved.";
         return BackToList(request.Type);
@@ -130,9 +138,15 @@ public class AdminVerificationsController(
         request.RejectionReason = reason;
         request.ReviewedById = userManager.GetUserId(User);
         request.ReviewedAt = DateTime.UtcNow;
-        request.Applicant.IsVerified = false;
+        if (request.Type != VerificationType.TutorCredential)
+            request.Applicant.IsVerified = false;
 
         await db.SaveChangesAsync();
+
+        if (request.Type == VerificationType.TutorCredential)
+            await notifications.NotifyAsync(request.ApplicantId, NotificationType.Verification,
+                $"Your tutor application was rejected: {reason}",
+                Url.Action("Apply", "BecomeTutor")!);
 
         TempData["Success"] = $"{request.Applicant.UserName}'s request was rejected.";
         return BackToList(request.Type);

@@ -1,0 +1,33 @@
+﻿@model PALearn.Models.ViewModels.ApplicantViewModel
+@using PALearn.Infrastructures
+
+<div class="mt-2 mb-2">
+    @if (Model.ScheduleFit == ScheduleFit.Outside)
+    {
+        <div class="alert alert-warning py-2 px-3 small mb-2">
+            ⚠ Your preferred schedule falls outside this tutor's available hours. You can still accept, but it's worth checking with them first.
+        </div>
+    }
+    else if (Model.ScheduleFit == ScheduleFit.Fits)
+    {
+        <span class="badge rounded-pill text-bg-success mb-2">● Fits your preferred schedule</span>
+    }
+
+    @if (Model.Availability.Any())
+    {
+        <div class="small fw-semibold text-dark mb-1">Available hours</div>
+        <ul class="list-unstyled small mb-0">
+            @foreach (var line in Model.Availability)
+            {
+                <li class="d-flex gap-3">
+                    <strong style="min-width:2.5rem">@line.Day</strong>
+                    <span>@line.Times</span>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <div class="small text-muted">This tutor hasn't set their available hours yet.</div>
+    }
+</div>

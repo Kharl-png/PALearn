@@ -9,6 +9,8 @@ namespace PALearn.Data
     {
         public DbSet<Subject> Subjects => Set<Subject>();
         public DbSet<UserSubject> UserSubjects => Set<UserSubject>();
+        public DbSet<UserSkill> UserSkills => Set<UserSkill>();
+        public DbSet<TutorAvailability> TutorAvailabilities => Set<TutorAvailability>();
         public DbSet<TutoringRequest> TutoringRequests => Set<TutoringRequest>();
         public DbSet<RequestSubject> RequestSubjects => Set<RequestSubject>();
         public DbSet<TutorApplication> TutorApplications => Set<TutorApplication>();
@@ -19,6 +21,9 @@ namespace PALearn.Data
         public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
         public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
         public DbSet<UserBan> UserBans => Set<UserBan>();
+        public DbSet<TransactionPayment> TransactionPayments => Set<TransactionPayment>();
+        public DbSet<SessionMaterial> SessionMaterials => Set<SessionMaterial>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         // Store every enum as readable text ("Pending") instead of a number
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -33,6 +38,22 @@ namespace PALearn.Data
 
             builder.Entity<UserSubject>()
                 .HasKey(us => new { us.UserId, us.SubjectId });
+
+            // Free-text tutor skills (one row per skill, no duplicates per user)
+            builder.Entity<UserSkill>(s =>
+            {
+                s.HasOne(x => x.User).WithMany(u => u.Skills)
+                    .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+                s.HasIndex(x => new { x.UserId, x.Name }).IsUnique();
+            });
+
+            // Weekly available hours (many slots per tutor)
+            builder.Entity<TutorAvailability>(a =>
+            {
+                a.HasOne(x => x.User).WithMany(u => u.Availability)
+                    .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+                a.HasIndex(x => x.UserId);
+            });
 
             builder.Entity<RequestSubject>()
                 .HasKey(rs => new { rs.RequestId, rs.SubjectId });
@@ -106,6 +127,29 @@ namespace PALearn.Data
                     .OnDelete(DeleteBehavior.Restrict);
                 t.HasMany(x => x.Attachments).WithOne(a => a.Ticket).HasForeignKey(a => a.TicketId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<TransactionPayment>(p =>
+            {
+                p.HasOne(x => x.Transaction).WithMany(t => t.Payments)
+                    .HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
+                p.HasOne(x => x.RecordedBy).WithMany()
+                    .HasForeignKey(x => x.RecordedById).OnDelete(DeleteBehavior.Restrict);
+                p.HasIndex(x => x.TransactionId);
+            });
+
+            builder.Entity<SessionMaterial>(m =>
+            {
+                m.HasOne(x => x.Transaction).WithMany()
+                    .HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
+                m.HasIndex(x => x.TransactionId);
+            });
+
+            builder.Entity<Notification>(n =>
+            {
+                n.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                n.HasIndex(x => new { x.UserId, x.CreatedAt });
             });
         }
     }

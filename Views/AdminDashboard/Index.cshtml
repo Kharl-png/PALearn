@@ -1,0 +1,96 @@
+﻿@model PALearn.Models.ViewModels.AdminDashboardViewModel
+@using PALearn.Models
+@{
+    ViewData["Title"] = "Overview";
+}
+@{
+    Layout = "_AppLayout";
+}
+
+<div class="admin-dash">
+    <h1 class="mb-4">Keeping PALearn safe</h1>
+
+    @* CLICKABLE cards *@
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <a asp-controller="AdminVerifications" asp-action="Index"
+               class="card h-100 border-dark text-decoration-none text-reset">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="display-6 fw-bold">@Model.PendingStudentVerifications</span>
+                        <span class="badge rounded-pill text-bg-light border">To review</span>
+                    </div>
+                    <h2 class="h5 fw-bold mt-2">Student verifications</h2>
+                    <p class="text-muted mb-0">COR uploads waiting for a check.</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <a asp-controller="AdminVerifications" asp-action="Tutors"
+               class="card h-100 border-dark text-decoration-none text-reset">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="display-6 fw-bold">@Model.PendingTutorApplications</span>
+                        <span class="badge rounded-pill text-bg-light border">To review</span>
+                    </div>
+                    <h2 class="h5 fw-bold mt-2">Tutor applications</h2>
+                    <p class="text-muted mb-0">Students asking to become tutors.</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <a asp-controller="AdminTickets" asp-action="Index"
+               class="card h-100 border-dark text-decoration-none text-reset">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="display-6 fw-bold">@Model.OpenComplaints</span>
+                        <span class="badge rounded-pill text-bg-light border text-warning">Open</span>
+                    </div>
+                    <h2 class="h5 fw-bold mt-2">Support tickets</h2>
+                    <p class="text-muted mb-0">Customer requests and reports from students and tutors.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    @* NOT clickable stats *@
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="h2 fw-bold mb-0">@Model.Students</div><div class="text-muted">Students</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="h2 fw-bold mb-0">@Model.Tutors</div><div class="text-muted">Tutors</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="h2 fw-bold mb-0">@Model.ActiveSessions</div><div class="text-muted">Active sessions</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="h2 fw-bold mb-0">@Model.BannedAccounts</div><div class="text-muted">Banned accounts</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between">
+        <a asp-controller="AdminUsers" asp-action="Index" class="white-button">Manage users &rarr;</a>        
+        <form asp-controller="Account" asp-action="Logout" method="post" class="form-inline">
+            <button type="submit" class="btn btn-link fw-semibold text-decoration-none" style="color: red;">Logout</button>
+        </form>
+    </div>
+</div>
