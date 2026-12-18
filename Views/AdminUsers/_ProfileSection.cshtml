@@ -1,0 +1,163 @@
+﻿@model PALearn.Models.ViewModels.ProfileViewModel
+@using PALearn.Infrastructures
+@{
+    var u = Model.User;
+    string Stars(int n) => new string('★', n) + new string('☆', 5 - n);
+    var hasLinks = Model.IsTutor && (!string.IsNullOrWhiteSpace(u.LinkedInUrl)
+        || !string.IsNullOrWhiteSpace(u.FacebookUrl)
+        || !string.IsNullOrWhiteSpace(u.GitHubUrl)
+        || !string.IsNullOrWhiteSpace(u.WebsiteUrl));
+}
+
+<div class="border rounded-4 p-4 mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Profile (as others see it)</h5>
+        <a class="view-btn" asp-controller="Profile" asp-action="Index" asp-route-id="@u.UserName" target="_blank">
+            Open full profile <i class="bi bi-box-arrow-up-right"></i>
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <h6 class="fw-bold">About</h6>
+            <p>@(string.IsNullOrWhiteSpace(u.Bio) ? "Empty bio" : u.Bio)</p>
+
+            @if (Model.IsTutor)
+            {
+                <h6 class="fw-bold">Specialties</h6>
+                @if (!Model.Specialties.Any())
+                {
+                    <p class="text-muted">None listed.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        @foreach (var s in Model.Specialties)
+                        {
+                            <span class="badge rounded-pill text-bg-light border text-dark fw-semibold">@s</span>
+                        }
+                    </div>
+                }
+                @if (u.Gpa != null)
+                {
+                    <p><span class="text-muted me-2">GPA</span><strong>@u.Gpa.Value.ToString("0.00")</strong></p>
+                }
+
+                <h6 class="fw-bold mt-3">Skills</h6>
+                @if (!Model.Skills.Any())
+                {
+                    <p class="text-muted">No skills listed.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        @foreach (var s in Model.Skills)
+                        {
+                            <span class="badge rounded-pill text-bg-light border text-dark fw-semibold">@s</span>
+                        }
+                    </div>
+                }
+
+                @if (hasLinks)
+                {
+                    <h6 class="fw-bold mt-3">Links</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (!string.IsNullOrWhiteSpace(u.LinkedInUrl))
+                        {
+                            <a href="@u.LinkedInUrl" target="_blank" rel="noopener noreferrer nofollow"
+                               class="badge rounded-pill text-bg-light border text-dark fw-semibold"><i class="bi bi-linkedin me-1"></i>LinkedIn</a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(u.FacebookUrl))
+                        {
+                            <a href="@u.FacebookUrl" target="_blank" rel="noopener noreferrer nofollow"
+                               class="badge rounded-pill text-bg-light border text-dark fw-semibold"><i class="bi bi-facebook me-1"></i>Facebook</a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(u.GitHubUrl))
+                        {
+                            <a href="@u.GitHubUrl" target="_blank" rel="noopener noreferrer nofollow"
+                               class="badge rounded-pill text-bg-light border text-dark fw-semibold"><i class="bi bi-github me-1"></i>GitHub</a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(u.WebsiteUrl))
+                        {
+                            <a href="@u.WebsiteUrl" target="_blank" rel="noopener noreferrer nofollow"
+                               class="badge rounded-pill text-bg-light border text-dark fw-semibold"><i class="bi bi-globe me-1"></i>Website</a>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <h6 class="fw-bold">Preferred subjects</h6>
+                @if (!Model.PreferredSubjects.Any())
+                {
+                    <p class="text-muted mb-0">None listed.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var s in Model.PreferredSubjects)
+                        {
+                            <span class="badge rounded-pill text-bg-light border text-dark fw-semibold">@s</span>
+                        }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="col-md-6">
+            @if (Model.IsTutor)
+            {
+                <h6 class="fw-bold">Available hours</h6>
+                @if (!Model.AvailabilityLines.Any())
+                {
+                    <p class="text-muted">No hours set.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled">
+                        @foreach (var line in Model.AvailabilityLines)
+                        {
+                            <li class="d-flex gap-3 mb-1">
+                                <strong style="min-width:2.5rem">@line.Day</strong>
+                                <span>@line.Times</span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <h6 class="fw-bold mt-3">What students say</h6>
+                @if (!Model.Reviews.Any())
+                {
+                    <p class="text-muted mb-0">No reviews yet.</p>
+                }
+                @foreach (var r in Model.Reviews)
+                {
+                    <div class="d-flex gap-3 mb-3">
+                        <img src="@Url.Content(Avatars.PathFor(r.AvatarKey))" alt="" width="40" height="40" class="rounded-circle border" />
+                        <div>
+                            <span class="text-warning">@Stars(r.Rating)</span>
+                            <span class="text-muted small">@r.StudentName &middot; @r.Date.ToString("MMM d, yyyy")</span>
+                            @if (r.Subjects.Any())
+                            {
+                                <div class="mt-1">
+                                    @foreach (var subj in r.Subjects)
+                                    {
+                                        <span class="badge rounded-pill text-bg-light border text-dark fw-semibold">@subj</span>
+                                    }
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(r.Comment))
+                            {
+                                <div>“@r.Comment”</div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="text-muted mb-0">Students don't have available hours or reviews.</p>
+            }
+        </div>
+    </div>
+</div>

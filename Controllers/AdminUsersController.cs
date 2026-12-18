@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PALearn.Infrastructures;
+using PALearn.Models.ViewModels;
 using PALearn.Data;
 using PALearn.Models;
 
@@ -21,7 +23,7 @@ public class AdminUsersController(
         var query = db.Users.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(u => u.UserName!.Contains(search) || u.Email!.Contains(search));
+            query = query.Where(u => u.FullName.Contains(search) || u.UserName!.Contains(search) || u.Email!.Contains(search));
 
         var banThreshold = BanThreshold;
         if (filter == "banned")
@@ -58,7 +60,11 @@ public class AdminUsersController(
     // DETAILS
     public async Task<IActionResult> Details(string id, string? search, string filter = "all")
     {
-        var user = await userManager.FindByIdAsync(id);
+        var user = await userManager.Users
+            .Include(u => u.PreferredSubjects).ThenInclude(p => p.Subject)
+            .Include(u => u.Skills)
+            .Include(u => u.Availability)
+            .FirstOrDefaultAsync(u => u.Id == id);
         if (user == null) return NotFound();
 
         var roles = await userManager.GetRolesAsync(user);
@@ -71,6 +77,28 @@ public class AdminUsersController(
             .ToListAsync();
 
         var pending = docs.Any(d => d.Status == VerificationStatus.Pending);
+
+        // ----- same numbers as the user's own profile page -----
+        var isTutor = roles.Contains(Roles.Tutor);
+        var sessions = db.TutoringTransactions.Where(t => t.StudentId == id || t.TutorId == id);
+        var completed = await sessions.CountAsync(t => t.Status == TransactionStatus.Completed);
+        var incomplete = await sessions.CountAsync(t => t.Status == TransactionStatus.Incomplete);
+
+        var reviews = await db.TutoringTransactions
+            .Where(t => t.TutorId == id && t.TutorRating != null)
+            .OrderByDescending(t => t.EndedAt)
+            .Select(t => new ReviewItem
+            {
+                StudentName = t.Student.FullName != "" ? t.Student.FullName : t.Student.UserName!,
+                AvatarKey = t.Student.AvatarKey,
+                Rating = t.TutorRating!.Value,
+                Comment = t.RatingComment,
+                Date = t.EndedAt ?? t.CreatedAt,
+                Subjects = t.Request.Subjects.Select(s => s.Subject.Name).ToList()
+            })
+            .ToListAsync();
+
+        var subjectNames = user.PreferredSubjects.Select(p => p.Subject.Name).OrderBy(n => n).ToList();
 
         var vm = new AdminUserDetailsViewModel
         {
@@ -85,7 +113,22 @@ public class AdminUsersController(
                 : null,
             Documents = docs,
             Search = search,
-            Filter = filter
+            Filter = filter,
+            Profile = new ProfileViewModel
+            {
+                User = user,
+                IsOwner = false,
+                IsTutor = isTutor,
+                Completed = completed,
+                Incomplete = incomplete,
+                ReviewCount = reviews.Count,
+                AverageRating = reviews.Count > 0 ? reviews.Average(r => (double)r.Rating) : null,
+                Reviews = reviews.Take(10).ToList(),
+                Specialties = isTutor ? subjectNames : new List<string>(),
+                PreferredSubjects = isTutor ? new List<string>() : subjectNames,
+                Skills = isTutor ? user.Skills.Select(s => s.Name).OrderBy(n => n).ToList() : new List<string>(),
+                AvailabilityLines = isTutor ? AvailabilityHelper.ToLines(user.Availability) : new List<AvailabilityLine>()
+            }
         };
 
         return View(vm);
