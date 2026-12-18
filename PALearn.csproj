@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-PALearn-0ad8b0b7-7cfc-422b-83b1-58d816168f6f</UserSecretsId>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**\*</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,10 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Migrations\" />
+	<Folder Include="Migrations\" />
   </ItemGroup>
 
-    <ItemGroup>
-		<Compile Remove="tests\**\*.cs" />
-	</ItemGroup>
 </Project>
