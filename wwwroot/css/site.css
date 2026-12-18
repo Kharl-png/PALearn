@@ -274,9 +274,12 @@ footer {
 }
 
 .notif-list {
+    display: flex;
+    flex-direction: column;
     max-height: min(26rem, 70vh);
     overflow-y: auto;
     padding: 8px;
+    gap: 8px;
 }
 
 .notif-item {
