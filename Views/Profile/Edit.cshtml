@@ -10,6 +10,7 @@
     var blankSlot = new SlotRowModel("__i__", 1, null, null);   // template for the "+ Add time slot" button
 }
 
+
 <div class="profile-edit-page">
     <h1 class="fw-bold mb-3">Edit your profile</h1>
 
@@ -90,13 +91,9 @@
             }
             else
             {
-                <div class="d-flex flex-wrap gap-2 mb-4">
-                    @foreach (var s in Model.AllSubjects)
-                    {
-                        <input type="checkbox" class="btn-check" name="PreferredSubjectIds" id="sub-@s.Id" value="@s.Id"
-                               checked="@Model.PreferredSubjectIds.Contains(s.Id)" />
-                        <label class="white-button btn-sm" for="sub-@s.Id">@s.Name</label>
-                    }
+                <div class="mb-4">
+                    <partial name="_SubjectPicker"
+                             model="new SubjectPickerModel(Model.AllSubjects, Model.PreferredSubjectIds, nameof(Model.PreferredSubjectIds))" />
                 </div>
             }
 
@@ -176,5 +173,9 @@
     @if (isTutor)
     {
         <script src="~/js/profile-edit.js" asp-append-version="true"></script>
+    }
+    else
+    {
+        <script src="~/js/subject-picker.js" asp-append-version="true"></script>
     }
 }

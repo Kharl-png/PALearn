@@ -257,59 +257,133 @@ footer {
 }
 
 .navbar .notif-menu {
-    width: 23rem;
+    width: 24rem;
     margin-top: .75rem;
     padding: 0;
     overflow: hidden;
     border: 3px solid black;
     border-radius: 18px;
+    background: #fff;
 }
 
-.notif-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: .75rem 1rem;
-    border-bottom: 1px solid var(--off-white-stroke);
-}
+    .navbar .notif-menu .notif-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--off-white-stroke);
+    }
 
-.notif-list {
-    max-height: min(26rem, 70vh);
-    overflow-y: auto;
-    padding: 8px;
-}
+        .navbar .notif-menu .notif-head .btn-link {
+            font-size: .8rem;
+            font-weight: 600;
+            color: var(--dark-orange);
+            text-decoration: none;
+        }
 
-.notif-item {
-    display: flex;
-    gap: .75rem;
-    padding: .75rem 1rem;
-    color: var(--grey-text);
-    font-weight: 400;
-}
+            .navbar .notif-menu .notif-head .btn-link:hover {
+                text-decoration: underline;
+            }
 
-.notif-item i {
-    font-size: 1.25rem;
-    color: var(--dark-orange);
-}
+    .navbar .notif-menu .notif-list {
+        display: block;
+        max-height: min(26rem, 70vh);
+        overflow-y: auto;
+        padding: 0;
+        gap: 0;
+        scrollbar-width: thin;
+    }
 
-.notif-item small, .notif-text {
-    display: block;
-}
+    /* one row = icon | text | time */
+    .navbar .notif-menu .notif-item {
+        display: grid;
+        grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+        column-gap: .85rem;
+        align-items: start;
+        margin: 0;
+        padding: 1rem 1.25rem 1rem 1rem;
+        border: 0;
+        border-bottom: 1px solid var(--off-white-stroke);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: inset 4px 0 0 transparent; /* keeps read and unread rows aligned */
+        color: var(--grey-text);
+        font-weight: 400;
+        text-decoration: none;
+    }
 
-.notif-item:hover, .notif-item:focus-visible {
-    background: var(--background-color);
-}
+        .navbar .notif-menu .notif-item:last-child {
+            border-bottom: 0;
+        }
 
-.notif-item.unread {
-    background: var(--light-orange);
-    color: black;
-    font-weight: 600;
-}
+        .navbar .notif-menu .notif-item:hover,
+        .navbar .notif-menu .notif-item:focus-visible {
+            background: var(--background-color);
+        }
 
-.notif-empty {
-    padding: 1.5rem 1rem;
-    margin: 0;
-}
+        /* unread: white row with an orange bar on the left, like your example */
+        .navbar .notif-menu .notif-item.unread {
+            background: #fff;
+            box-shadow: inset 4px 0 0 var(--primary-color);
+            color: black;
+        }
+
+            .navbar .notif-menu .notif-item.unread:hover,
+            .navbar .notif-menu .notif-item.unread:focus-visible {
+                background: #FFF5E3;
+            }
+
+    .navbar .notif-menu .notif-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid var(--off-white-stroke);
+        border-radius: 50%;
+        background: var(--background-color);
+        color: var(--grey-text);
+    }
+
+    .navbar .notif-menu .notif-item.unread .notif-icon {
+        border: 2px solid black;
+        background: var(--primary-color);
+        color: black;
+    }
+
+    .navbar .notif-menu .notif-icon i {
+        margin: 0;
+        font-size: 1.05rem;
+        line-height: 1;
+        color: inherit;
+    }
+
+    .navbar .notif-menu .notif-text {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: .9rem;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .navbar .notif-menu .notif-item.unread .notif-text {
+        font-weight: 600;
+    }
+
+    .navbar .notif-menu .notif-time {
+        font-size: .75rem;
+        white-space: nowrap;
+        color: var(--grey-text);
+    }
+
+    .navbar .notif-menu .notif-empty {
+        margin: 0;
+        padding: 1.5rem 1.25rem;
+        text-align: center;
+        font-size: .9rem;
+    }
 
 @media (max-width: 575px) {
     .navbar .notif-menu {
@@ -1129,4 +1203,32 @@ footer {
 
 .chat-row.grouped {
     margin-top: -0.55rem;
+}
+
+/* ---------- ADMIN SESSIONS ---------- */
+.admin-sessions-page, .admin-session-details-page {
+    padding: 12vh 7vw;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ---------- COMPACT TABLE BUTTON ---------- */
+.view-btn {
+    display: inline-block;
+    padding: 4px 16px;
+    border: 2px solid var(--primary-color);
+    border-radius: 100rem;
+    background: none;
+    color: var(--dark-orange);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+}
+
+.view-btn:hover {
+    background-color: var(--light-orange);
+    color: var(--dark-orange);
 }

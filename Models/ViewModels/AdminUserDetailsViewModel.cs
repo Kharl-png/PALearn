@@ -1,4 +1,6 @@
-﻿namespace PALearn.Models;
+﻿using PALearn.Models.ViewModels;
+
+namespace PALearn.Models;
 
 public class AdminUserDetailsViewModel
 {
@@ -11,5 +13,7 @@ public class AdminUserDetailsViewModel
     public List<VerificationRequest> Documents { get; set; } = new();
     public string? Search { get; set; }
     public string Filter { get; set; } = "all";
-    // TODO: completed/incomplete counts, rating, complaints (see note at the end)
+
+    // the same data the user's own public profile shows
+    public ProfileViewModel Profile { get; set; } = null!;
 }
