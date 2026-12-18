@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using PALearn.Infrastructures;
 
 namespace PALearn.Models.ViewModels;
 
@@ -47,6 +48,8 @@ public class ApplicantViewModel
 {
     public long ApplicationId { get; set; }
     public string UserName { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string AvatarKey { get; set; } = string.Empty;
     public byte? YearLevel { get; set; }
     public DateTime AppliedAt { get; set; }
     public string Message { get; set; } = string.Empty;
@@ -54,6 +57,13 @@ public class ApplicantViewModel
     public bool HasScheduleConflict { get; set; }
     public bool CanDecide { get; set; }
     public AcceptApplicantViewModel AcceptForm { get; set; } = new();
+
+    // tutor info shown on the application
+    public List<AvailabilityLine> Availability { get; set; } = [];
+    public ScheduleFit ScheduleFit { get; set; } = ScheduleFit.Flexible;
+
+    // full name if they have one, otherwise the username
+    public string DisplayName => string.IsNullOrWhiteSpace(FullName) ? UserName : FullName;
 }
 
 public class AcceptApplicantViewModel

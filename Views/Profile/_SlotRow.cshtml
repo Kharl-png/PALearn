@@ -1,0 +1,25 @@
+﻿@model PALearn.Models.ViewModels.SlotRowModel
+@using PALearn.Infrastructures
+
+<div class="slot-row row g-2 align-items-center mb-2">
+    <input type="hidden" name="Availability.Index" value="@Model.Idx" />
+    <div class="col-12 col-sm-4">
+        <select name="Availability[@(Model.Idx)].Day" class="form-select" aria-label="Day">
+            @foreach (var d in AvailabilityHelper.WeekOrder)
+            {
+                <option value="@((int)d)" selected="@(Model.Day == (int)d)">@d</option>
+            }
+        </select>
+    </div>
+    <div class="col-5 col-sm-3">
+        <input type="time" name="Availability[@(Model.Idx)].Start" class="form-control"
+               value="@(Model.Start.HasValue ? Model.Start.Value.ToString("hh\\:mm") : "")" aria-label="Start time" />
+    </div>
+    <div class="col-5 col-sm-3">
+        <input type="time" name="Availability[@(Model.Idx)].End" class="form-control"
+               value="@(Model.End.HasValue ? Model.End.Value.ToString("hh\\:mm") : "")" aria-label="End time" />
+    </div>
+    <div class="col-2 col-sm-2">
+        <button type="button" class="btn-close" aria-label="Remove time slot" data-remove-slot></button>
+    </div>
+</div>
