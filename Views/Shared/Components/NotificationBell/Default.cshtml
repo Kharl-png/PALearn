@@ -19,6 +19,7 @@
              : $"{(int)s.TotalDays} d ago";
     }
 }
+
 <div class="dropdown">
     <button type="button" class="notif-bell" data-bs-toggle="dropdown" aria-expanded="false"
             aria-label="Notifications, @Model.Unread unread">
@@ -43,11 +44,9 @@
             @foreach (var n in Model.Items)
             {
                 <a class="notif-item @(n.IsRead ? "" : "unread")" asp-controller="Notifications" asp-action="Open" asp-route-id="@n.Id">
-                    <i class="bi @Icon(n.Type)" aria-hidden="true"></i>
-                    <span>
-                        <span class="notif-text">@n.Text</span>
-                        <small>@Ago(n.CreatedAt)</small>
-                    </span>
+                    <span class="notif-icon"><i class="bi @Icon(n.Type)" aria-hidden="true"></i></span>
+                    <span class="notif-text">@n.Text</span>
+                    <span class="notif-time">@Ago(n.CreatedAt)</span>
                 </a>
             }
             @if (Model.Items.Count == 0)
