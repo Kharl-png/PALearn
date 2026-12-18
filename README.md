@@ -55,7 +55,7 @@
 
 **Experience PALearn here:**
 
-Click here to visit PALearn
+Click here to visit PALearn: https://palearn-eec0c9a4bqc6czfj.eastasia-01.azurewebsites.net/ 
 
 &nbsp;&nbsp;&nbsp;&nbsp;No installation required. Simply click the link above to access the deployed application.
 
@@ -220,7 +220,7 @@ There are two ways to access PALearn:
 
 <b><span style="color:#B55E05">Step 1</span></b>**.** ***Visit PALearn***
 
-- Click the link below to access the deployed application:
+- Click the link below to access the deployed application: https://palearn-eec0c9a4bqc6czfj.eastasia-01.azurewebsites.net/
 - **Click here to access PALearn:**
 
 <b><span style="color:#B55E05">Step 2</span></b>**.** ***Create an Account***
