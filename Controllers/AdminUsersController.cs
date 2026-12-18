@@ -5,12 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Models;
+using PALearn.Services;
 
 namespace PALearn.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
 public class AdminUsersController(
     ApplicationDbContext db,
+    AdminModerationService moderation,
     UserManager<ApplicationUser> userManager) : Controller
 {
     private static DateTimeOffset BanThreshold => DateTimeOffset.UtcNow.AddYears(50);
@@ -91,42 +93,20 @@ public class AdminUsersController(
         return View(vm);
     }
 
-    // BAN (now takes a reason, submitted from the details page)
+    // BAN (takes a reason, submitted from the details page). Also ends their ongoing sessions.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Ban(string id, string reason, string? search, string filter = "all")
     {
         var user = await userManager.FindByIdAsync(id);
         if (user == null) return NotFound();
 
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
-        {
-            TempData["Error"] = "Please give a reason (max 500 characters).";
-            return RedirectToAction(nameof(Details), new { id, search, filter });
-        }
-        if (user.Id == userManager.GetUserId(User))
-        {
-            TempData["Error"] = "You can't ban yourself.";
-            return RedirectToAction(nameof(Details), new { id, search, filter });
-        }
-        if (await userManager.IsInRoleAsync(user, Roles.Admin))
-        {
-            TempData["Error"] = "You can't ban another admin.";
-            return RedirectToAction(nameof(Details), new { id, search, filter });
-        }
+        var (result, ended) = await moderation.BanAsync(user, reason, userManager.GetUserId(User)!);
+        if (result.Succeeded)
+            TempData["Success"] = $"{user.UserName} was banned." +
+                (ended > 0 ? $" {ended} ongoing session(s) ended." : "");
+        else
+            TempData["Error"] = result.Error;
 
-        await userManager.SetLockoutEnabledAsync(user, true);
-        await userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
-        await userManager.UpdateSecurityStampAsync(user);
-
-        db.UserBans.Add(new UserBan
-        {
-            UserId = user.Id,
-            Reason = reason.Trim(),
-            BannedById = userManager.GetUserId(User)
-        });
-        await db.SaveChangesAsync();
-
-        TempData["Success"] = $"{user.UserName} was banned.";
         return RedirectToAction(nameof(Details), new { id, search, filter });
     }
 
