@@ -5,12 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using PALearn.Data;
 using PALearn.Models;
 using PALearn.Infrastructures;
+using PALearn.Services;
 
 namespace PALearn.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
 public class AdminTicketsController(
     ApplicationDbContext db,
+    AdminModerationService moderation,
     UserManager<ApplicationUser> userManager,
     IWebHostEnvironment env) : Controller
 {
@@ -85,7 +87,7 @@ public class AdminTicketsController(
         return Back(filter, "Report dismissed. Both people can see your note.");
     }
 
-    // BAN the reported user: the note becomes the ban reason
+    // BAN the reported user: the note becomes the ban reason. Also ends their ongoing sessions.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Ban(long id, string? note, string filter = "open")
     {
@@ -104,29 +106,18 @@ public class AdminTicketsController(
         var alreadyBanned = target.LockoutEnd != null
             && target.LockoutEnd > DateTimeOffset.UtcNow.AddYears(50);
 
-        if (!alreadyBanned)
-        {
-            await userManager.SetLockoutEnabledAsync(target, true);
-            await userManager.SetLockoutEndDateAsync(target, DateTimeOffset.MaxValue);
-            await userManager.UpdateSecurityStampAsync(target);
-
-            db.UserBans.Add(new UserBan
-            {
-                UserId = target.Id,
-                Reason = text,
-                BannedAt = DateTime.UtcNow,
-                BannedById = userManager.GetUserId(User)
-            });
-        }
+        var (result, ended) = await moderation.BanAsync(target, text, userManager.GetUserId(User)!);
+        if (!result.Succeeded) return Back(filter, result.Error!, true);
 
         ticket.Status = TicketStatus.Resolved;
         ticket.AdminNote = text;
         ticket.ResolvedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
 
-        return Back(filter, alreadyBanned
+        var endedText = ended > 0 ? $" {ended} ongoing session(s) ended." : "";
+        return Back(filter, (alreadyBanned
             ? "That user was already banned. The report was marked as action taken."
-            : $"{target.UserName} was banned.");
+            : $"{target.UserName} was banned.") + endedText);
     }
 
     // ---------- helpers ----------

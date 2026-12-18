@@ -1133,3 +1133,31 @@ footer {
 .chat-row.grouped {
     margin-top: -0.55rem;
 }
+
+/* ---------- ADMIN SESSIONS ---------- */
+.admin-sessions-page, .admin-session-details-page {
+    padding: 12vh 7vw;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* ---------- COMPACT TABLE BUTTON ---------- */
+.view-btn {
+    display: inline-block;
+    padding: 4px 16px;
+    border: 2px solid var(--primary-color);
+    border-radius: 100rem;
+    background: none;
+    color: var(--dark-orange);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+}
+
+.view-btn:hover {
+    background-color: var(--light-orange);
+    color: var(--dark-orange);
+}

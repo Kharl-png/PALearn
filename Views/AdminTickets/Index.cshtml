@@ -91,11 +91,14 @@
                 @if (t.Transaction != null)
                 {
                     var tr = t.Transaction;
-                    <p class="small text-muted">
-                        Linked session PAL-@tr.AcceptedAt.ToString("yyyyMMdd")-@tr.Id.ToString("X6")
-                        · @tr.Status · fee ₱@tr.Fee.ToString("0.##") · paid ₱@tr.TotalPaid.ToString("0.##")
-                        @(tr.TutorRating != null ? $"· rating {tr.TutorRating}/5" : "")
-                    </p>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <p class="small text-muted mb-0">
+                            Linked session PAL-@tr.AcceptedAt.ToString("yyyyMMdd")-@tr.Id.ToString("X6")
+                            · @tr.Status · fee ₱@tr.Fee.ToString("0.##") · paid ₱@tr.TotalPaid.ToString("0.##")
+                            @(tr.TutorRating != null ? $"· rating {tr.TutorRating}/5" : "")
+                        </p>
+                        <a class="white-button" asp-controller="AdminSessions" asp-action="Details" asp-route-id="@tr.Id">View session</a>
+                    </div>
                 }
 
                 @if (decided)
